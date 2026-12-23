@@ -541,6 +541,79 @@ class HeaderTool extends Header {
     }
 }
 
+const PARAGRAPH_ICON = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M3 5V3h10v2M8 3v10M6 13h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PARAGRAPH_SMALL_ICON = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M5 8V7h6v1M8 7v6M7 13h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// Párrafo con un tamaño «Small» (dato size) para anotaciones y llamadas con *.
+class ParagraphTool extends Paragraph {
+    constructor(options) {
+        super(options);
+        this.small = Boolean(options.data && options.data.size === "small");
+        this.block = options.block;
+    }
+
+    static get sanitize() {
+        return { ...super.sanitize, size: {} };
+    }
+
+    // Intro no crea otro bloque: se añaden bloques con el botón +.
+    static get enableLineBreaks() {
+        return true;
+    }
+
+    render() {
+        const element = super.render();
+        element.classList.toggle("is-small", this.small);
+        if (!this.readOnly) {
+            element.addEventListener("keydown", event => {
+                // Con el menú «/» abierto, Intro elige una opción y ya llega anulado.
+                if (event.key !== "Enter" || event.defaultPrevented || event.isComposing) {
+                    return;
+                }
+                event.preventDefault();
+                // Sin esto Chrome crea <div>, que el saneado (solo <br>) borraría al guardar.
+                document.execCommand("insertLineBreak");
+            });
+        }
+        return element;
+    }
+
+    setSmall(small) {
+        if (small !== this.small) {
+            this.small = small;
+            this._element.classList.toggle("is-small", small);
+            this.block.dispatchChange();
+        }
+    }
+
+    renderSettings() {
+        return [
+            {
+                icon: PARAGRAPH_ICON,
+                label: "Normal",
+                isActive: !this.small,
+                closeOnActivate: true,
+                onActivate: () => this.setSmall(false)
+            },
+            {
+                icon: PARAGRAPH_SMALL_ICON,
+                label: "Small",
+                isActive: this.small,
+                closeOnActivate: true,
+                onActivate: () => this.setSmall(true)
+            }
+        ];
+    }
+
+    save(element) {
+        const data = super.save(element);
+        if (this.small) {
+            data.size = "small";
+        }
+        return data;
+    }
+}
+
 // Stretch/Collapse no tienen efecto: el CSS ya quita el max-width a todos los bloques.
 // Se ocultan del menú de la tabla; para recuperarlas, pon TABLE_SHOW_STRETCH a true.
 const TABLE_SHOW_STRETCH = false;
@@ -1341,7 +1414,7 @@ function countWords(blocks) {
                 return "";
         }
     }).join(" ");
-    const plainText = new DOMParser().parseFromString(text, "text/html").body.textContent || "";
+    const plainText = new DOMParser().parseFromString(text.replace(/<br\s*\/?>/gi, " "), "text/html").body.textContent || "";
     const words = plainText.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) || [];
     wordCount.textContent = `${words.length} ${words.length === 1 ? "palabra" : "palabras"}`;
 }
@@ -1407,7 +1480,7 @@ const editor = new EditorJS({
             config: { levels: [2], defaultLevel: 2, placeholder: "TÍTULO" }
         },
         paragraph: {
-            class: Paragraph,
+            class: ParagraphTool,
             inlineToolbar: true
         },
         list: {

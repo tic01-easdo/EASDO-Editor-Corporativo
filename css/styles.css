@@ -833,6 +833,10 @@ body.is-block-dragging * {
     font-weight: 300;
 }
 
+.editor-content .ce-paragraph.is-small {
+    font-size: 8pt;
+}
+
 .editor-content .ce-header {
     padding: 30px 0 12px;
     font-weight: 300;
