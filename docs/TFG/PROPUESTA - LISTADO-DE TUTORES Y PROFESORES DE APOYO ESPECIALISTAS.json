@@ -1,0 +1,80 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "PROPUESTA / LISTADO\nDE TUTORES Y PROFESORES DE APOYO ESPECIALISTAS",
+  "titleMarkup": "PROPUESTA / LISTADO<br><span data-font-weight=\"300\">DE TUTORES Y PROFESORES DE APOYO ESPECIALISTAS</span><br>",
+  "documentHeading": "ENSEÑANZAS ARTÍSTICAS SUPERIORES",
+  "footerText": "SAIC-P7-01-ANEXO 3_V1-20-03-25_PROPUESTA_LISTADO DE TUTORES Y  PAES_TFG POR ESPECIALIDAD",
+  "updatedAt": "2026-12-23T09:49:44.610Z",
+  "blocks": [
+    {
+      "id": "VDVT5tEvJg",
+      "type": "header",
+      "data": {
+        "text": "TUTORES",
+        "level": 2,
+        "translation": "TUTORS"
+      }
+    },
+    {
+      "id": "rkSXLQDzTf",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Expresión y representación a.",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es"
+        ],
+        "headings": [
+          "departamento",
+          "DOCENTE",
+          "CORREO ELECTRÓNICO"
+        ],
+        "columns": 3
+      }
+    },
+    {
+      "id": "264kc7i4i1",
+      "type": "header",
+      "data": {
+        "text": "PROFESORES DE APOYO ESPECIALISTAS",
+        "level": 2,
+        "translation": "PROFESSORS DE SUPORT ESPECIALISTES"
+      }
+    },
+    {
+      "id": "VpL-Aqwsj0",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Expresión y representación a.",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Expresión y representación a.",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es"
+        ],
+        "headings": [
+          "DEPARTAMENTO",
+          "DOCENTE",
+          "CORREO ELECTRÓNICO"
+        ],
+        "columns": 3
+      }
+    }
+  ]
+}

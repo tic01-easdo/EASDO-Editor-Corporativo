@@ -1,0 +1,116 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "REGISTRO / CONSTITUCIÓN DE LA COMISIÓN ACADÉMICA\nDE ESPECIALIDAD FÍN DE GRADO\nCURSO ACADÉMICO 2024 / 2025",
+  "titleMarkup": "REGISTRO / CONSTITUCIÓN DE LA COMISIÓN ACADÉMICA<br>DE ESPECIALIDAD FÍN DE GRADO<br><span data-font-weight=\"300\">CURSO ACADÉMICO 2024 / 2025</span><br>",
+  "documentHeading": "TRABAJO FIN DE GRADO",
+  "footerText": "SAIC-PX-XX_ANEXO X_VX_10/06/2024 NOMBRE ACLARATORIO DEL DOCUMENTO",
+  "updatedAt": "2026-12-23T09:47:51.760Z",
+  "blocks": [
+    {
+      "id": "aKOkFfFIgX",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "ESPECIALIDAD / ESPECIALITAT",
+            "content": "\n\nFOTOGRAFÍA, AUDIOVISUALES Y DISEÑO\n\n",
+            "span": 4
+          },
+          {
+            "header": "CURSO / CURS",
+            "content": "2026 / 2027",
+            "span": 1
+          },
+          {
+            "header": "\n\nCONVOCATORIA / CONVOCATÒRIA\n\n",
+            "content": "\n\nJUNIO / JULIO\n\n",
+            "span": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "VDVT5tEvJg",
+      "type": "header",
+      "data": {
+        "text": "TUTORES",
+        "level": 2,
+        "translation": "TUTORS"
+      }
+    },
+    {
+      "id": "rkSXLQDzTf",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Expresión y representación a.",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es"
+        ],
+        "headings": [
+          "departamento",
+          "DOCENTE",
+          "CORREO ELECTRÓNICO"
+        ],
+        "columns": 3
+      }
+    },
+    {
+      "id": "264kc7i4i1",
+      "type": "header",
+      "data": {
+        "text": "PROFESORES DE APOYO ESPECIALISTAS",
+        "level": 2,
+        "translation": "PROFESSORS DE SUPORT ESPECIALISTES"
+      }
+    },
+    {
+      "id": "VpL-Aqwsj0",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Proyectos e investigación",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Expresión y representación a.",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es",
+          "Expresión y representación a.",
+          "Nombre y apellidos",
+          "na.apellidoapellido@iseacv.gva.es"
+        ],
+        "headings": [
+          "DEPARTAMENTO",
+          "DOCENTE",
+          "CORREO ELECTRÓNICO"
+        ],
+        "columns": 3
+      }
+    },
+    {
+      "id": "e40nLPFmpL",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "FIRMADO / SIGNAT",
+            "name": ""
+          }
+        ],
+        "date": "02 / 11 / 2026"
+      }
+    }
+  ]
+}

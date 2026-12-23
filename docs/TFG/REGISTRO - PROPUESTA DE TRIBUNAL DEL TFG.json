@@ -1,0 +1,61 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "REGISTRO / PROPUESTA DE TRIBUNAL DEL TFG",
+  "titleMarkup": "REGISTRO / PROPUESTA DE TRIBUNAL DEL TFG<br>",
+  "documentHeading": "TRABAJO DE FIN DE GRADO",
+  "footerText": "SAIC-P7-01-ANEXO 06_V1-20-03-25_REGISTRO_PROPUESTAS_DE_TRIBUNALES_DEL_TFG",
+  "updatedAt": "2026-12-23T09:57:43.034Z",
+  "blocks": [
+    {
+      "id": "VDVT5tEvJg",
+      "type": "header",
+      "data": {
+        "text": "TRIBUNAL",
+        "level": 2,
+        "translation": "TRIBUNAL"
+      }
+    },
+    {
+      "id": "rkSXLQDzTf",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Presidente / Presidenta",
+          "Apellidos Apellido, Nombre",
+          "Secretario / Secretaria",
+          "Apellidos Apellido, Nombre",
+          "Vocal 1",
+          "Apellidos Apellido, Nombre",
+          "Suplente 1",
+          "Apellidos Apellido, Nombre",
+          "Suplente 2",
+          "Apellidos Apellido, Nombre"
+        ],
+        "headings": [
+          "TRIBUNAL EN DEFENSA",
+          "APELLIDOS, NOMBRE"
+        ],
+        "columns": 2
+      }
+    },
+    {
+      "id": "kEzCP3Bdbv",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "PRESIDENTE/A DE LA CAE",
+            "name": ""
+          },
+          {
+            "label": "DIRECCIÓN O VICEDIRECCIÓN",
+            "name": ""
+          }
+        ],
+        "date": "23 / 12 / 2026"
+      }
+    }
+  ]
+}
