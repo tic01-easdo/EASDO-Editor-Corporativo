@@ -1,0 +1,83 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "PUBLICACIÓN / ACTA CALIFICACIÓN PRIMERA ENTREGA\nPROPUESTAS DE TRABAJOS DE FIN DE GRADO",
+  "titleMarkup": "<span data-font-weight=\"300\"><span data-font-weight=\"500\">publicación / acta calificación primera entrega<br></span>propuestas de trabajos de fin de grado</span>",
+  "documentHeading": "ENSEÑANZAS ARTÍSTICAS SUPERIORES",
+  "footerText": "SAIC-P7-01-ANEXO 10_V1-24-09-25_PUBLICACIÓN ACTA DE CALIFICACIÓN DE LA PRIMERA ENTREGA DE LAS PROPUESTAS DE TFG",
+  "updatedAt": "2026-12-23T13:48:13.875Z",
+  "blocks": [
+    {
+      "id": "9XIhq8-mD3",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "ESPECIALIDAD / ESPECIALITAT  ",
+            "content": "",
+            "span": 4
+          },
+          {
+            "header": " CURSO / CURS  ",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "CONVOCATORIA / CONVOCATÒRIA *  ",
+            "content": "JUNIO / JULIO",
+            "span": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "1dKtxetCWV",
+      "type": "paragraph",
+      "data": {
+        "text": "Reunida la C.A.C.E. y revisadas las propuestas para el Trabajo de Fin de Grado, acuerda provisionalmente dar aprobación a las siguientes:"
+      }
+    },
+    {
+      "id": "IGD3Xo51B8",
+      "type": "table",
+      "data": {
+        "withHeadings": true,
+        "stretched": false,
+        "content": [
+          [
+            "NIF / NIE",
+            "APTO / NO APTO",
+            "TUTOR / TUTORA"
+          ],
+          [
+            "00000000X",
+            "",
+            ""
+          ]
+        ],
+        "colWidths": [
+          20,
+          25,
+          55
+        ]
+      }
+    },
+    {
+      "id": "kEzCP3Bdbv",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "PRESIDENTE / DE LA CACE",
+            "name": ""
+          },
+          {
+            "label": "SECREATARIO / A DE LA CACE",
+            "name": ""
+          }
+        ],
+        "date": "23 / 12 / 2026"
+      }
+    }
+  ]
+}
