@@ -1238,6 +1238,12 @@ body.is-block-dragging * {
     text-transform: uppercase;
 }
 
+/* Ajuste propio de los encabezados de datos; los de las tablas no cambian. */
+.datos-cell-header {
+    padding-left: 2px;
+    font-size: 5.8pt;
+}
+
 .datos-cell-content,
 .editor-content .tc-cell {
     background: #fff;
@@ -1653,6 +1659,10 @@ kbd {
     .datos-cell-header,
     .datos-cell-content {
         padding-left: 4px;
+    }
+
+    .datos-cell-header {
+        padding-left: 2px;
     }
 
     .datos-cell-header,
