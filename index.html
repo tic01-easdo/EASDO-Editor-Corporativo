@@ -37,6 +37,14 @@
                 <span class="document-link-title">Documento sin título</span>
             </div>
 
+            <!-- TEMPORAL: propuestas y cambios pendientes (js/pendientes.js) -->
+            <section class="sidebar-notes">
+                <label class="sidebar-heading" for="notesField">PROPUESTAS Y PENDIENTES</label>
+                <textarea id="notesField" placeholder="Anota aquí propuestas y cambios pendientes…" disabled></textarea>
+                <button id="notesSave" type="button" disabled>Guardar notas</button>
+                <small id="notesStatus" role="status">Cargando…</small>
+            </section>
+
             <div class="sidebar-bottom">
                 <div class="privacy-note">
                     <span class="privacy-icon" aria-hidden="true">
@@ -223,6 +231,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@editorjs/table@2.4.5/dist/table.umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/editorjs-undo@2.0.28/dist/bundle.js"></script>
     <script src="js/editor.js"></script>
+    <script src="js/pendientes.js"></script>
 </body>
 
 </html>

@@ -175,6 +175,57 @@ input:focus-visible {
     margin-top: auto;
 }
 
+/* TEMPORAL: propuestas y cambios pendientes (js/pendientes.js). */
+.sidebar-notes {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 170px;
+    margin-bottom: 14px;
+}
+
+.sidebar-notes .sidebar-heading {
+    margin: 24px 4px 2px 10px;
+}
+
+.sidebar-notes textarea {
+    flex: 1;
+    min-height: 60px;
+    padding: 9px 10px;
+    color: #394553;
+    background: #f7f8fa;
+    border: 1px solid #eff1f4;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.5;
+    resize: none;
+}
+
+.sidebar-notes button {
+    padding: 7px 10px;
+    color: var(--navy);
+    background: var(--blue-tint);
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.sidebar-notes button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.sidebar-notes small {
+    padding: 0 4px;
+    color: var(--muted);
+    font-size: 9px;
+}
+
 .privacy-note {
     display: flex;
     gap: 10px;
