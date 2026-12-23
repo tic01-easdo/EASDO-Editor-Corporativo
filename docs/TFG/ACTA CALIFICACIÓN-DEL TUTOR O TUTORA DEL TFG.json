@@ -1,0 +1,187 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "ACTA CALIFICACIÓN\nDEL TUTOR O TUTORA DEL TFG",
+  "titleMarkup": "<span data-font-weight=\"300\">ACTA CALIFICACIÓN<br><span data-font-weight=\"500\">DEL TUTOR O TUTORA DEL TFG</span></span>",
+  "documentHeading": "ENSEÑANZAS ARTÍSTICAS SUPERIORES",
+  "footerText": "SAIC-P7-01-ANEXO 13_V1-24-09-25_ACTA CALIFICACIÓN DEL TUTOR DE TFG",
+  "updatedAt": "2026-12-23T14:58:27.811Z",
+  "blocks": [
+    {
+      "id": "9XIhq8-mD3",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "APELLIDOS, NOMBRE / COGNOMS, NOM\n\n",
+            "content": "",
+            "span": 6
+          },
+          {
+            "header": "  \n\nD.N.I. - N.I.E.\n\n ",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": " CURSO / CURS  ",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "título del tfg / títol del tfg",
+            "content": "",
+            "span": 6
+          },
+          {
+            "header": "TUTOR / TUTORA",
+            "content": "",
+            "span": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "VDVT5tEvJg",
+      "type": "header",
+      "data": {
+        "text": "<b>EVALUACIÓN INTERMEDIA DEL TUTOR / A</b>",
+        "level": 2,
+        "translation": "AVALUACIÓ INTERMÈDIA DEL TUTOR / A"
+      }
+    },
+    {
+      "id": "TrungycacZ",
+      "type": "table",
+      "data": {
+        "withHeadings": true,
+        "stretched": false,
+        "content": [
+          [
+            "MARCAR CON UNA x",
+            "NULO",
+            "AL FINAL",
+            "ESPORÁDICO",
+            "PERIÓDICO"
+          ],
+          [
+            "GRADO DE SEGUIMIENTO DEL TRABAJO",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "colWidths": [
+          60,
+          10,
+          10,
+          10,
+          10
+        ]
+      }
+    },
+    {
+      "id": "f7_DWSTK1A",
+      "type": "table",
+      "data": {
+        "withHeadings": true,
+        "stretched": false,
+        "content": [
+          [
+            "MARCAR CON UNA x",
+            "NO APTO",
+            "APTO"
+          ],
+          [
+            "DEDICACIÓN DEL ALUMNO: ESFUERZO Y CAPACIDAD PARA RESOLVER PROBLEMAS",
+            "",
+            ""
+          ],
+          [
+            "CALIDAD MÍNIMA DE LA MEMORIA Y DE LOS DOCUMENTOS GRÁFICOS",
+            "",
+            ""
+          ],
+          [
+            "ADECUACIÓN MÍNIMA DE LOS RESULTADOS A LOS OBJETIVOS PLANTEADOS",
+            "",
+            ""
+          ],
+          [
+            "COHERENCIA MÍNIMA, FORMAL Y FUNCIONAL, DE LOS ELEMENTOS DEL PROYECTO",
+            "",
+            ""
+          ]
+        ],
+        "colWidths": [
+          80,
+          10,
+          10
+        ]
+      }
+    },
+    {
+      "id": "bC_PumKzkS",
+      "type": "header",
+      "data": {
+        "text": "<b>EVALUACIÓN FINAL DEL TUTOR / A</b>",
+        "level": 2,
+        "translation": "AVALUACIÓ FINAL DEL TUTOR / A"
+      }
+    },
+    {
+      "id": "sbEXCoexjR",
+      "type": "table",
+      "data": {
+        "withHeadings": true,
+        "stretched": false,
+        "content": [
+          [
+            "MARCAR CON UNA x",
+            "NO APTO",
+            "APTO"
+          ],
+          [
+            "LA PROPUESTA DEL/LA ESTUDIANTE SE CONSIDERA",
+            "",
+            ""
+          ]
+        ],
+        "colWidths": [
+          80,
+          10,
+          10
+        ]
+      }
+    },
+    {
+      "id": "NoQ5T11gZ_",
+      "type": "header",
+      "data": {
+        "text": "OBSERVACIONES",
+        "level": 2,
+        "translation": "OBSERVACIONS"
+      }
+    },
+    {
+      "id": "1dKtxetCWV",
+      "type": "paragraph",
+      "data": {
+        "text": "EJEMPLO:&nbsp; La alumna ha asistido con periodicidad a las tutorías y tiene el proyecto bastante avanzado, demostrando capacidad y coherencia en el trabajo. Sin embargo, el proyecto requiere una última revisión por parte de la alumna para terminar de mejorar y revisar algunos aspectos para poder alcanzar los objetivos planteados. Se recomienda aplazar la presentación del proyecto a la siguiente convocatoria, para poder revisar y mejorar estos aspectos."
+      }
+    },
+    {
+      "id": "faWlgfkVR1",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "TUTOR / TUTORA",
+            "name": ""
+          }
+        ],
+        "date": "23 / 12 / 2026"
+      }
+    }
+  ]
+}
