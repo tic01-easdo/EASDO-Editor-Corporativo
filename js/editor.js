@@ -553,7 +553,10 @@ class ParagraphTool extends Paragraph {
     }
 
     static get sanitize() {
-        return { ...super.sanitize, size: {} };
+        // En Small el texto va en cursiva por defecto: al quitarla de un fragmento, el navegador
+        // lo envuelve en un span con font-style: normal, que hay que conservar al guardar.
+        const span = element => element.style.fontStyle === "normal" ? { style: true } : false;
+        return { text: { ...super.sanitize.text, span }, size: {} };
     }
 
     // Intro no crea otro bloque: se añaden bloques con el botón +.
