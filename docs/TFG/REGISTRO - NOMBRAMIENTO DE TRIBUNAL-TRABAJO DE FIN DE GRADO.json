@@ -1,0 +1,126 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "REGISTRO / NOMBRAMIENTO DE TRIBUNAL\nTRABAJO DE FIN DE GRADO",
+  "titleMarkup": "REGISTRO / NOMBRAMIENTO DE TRIBUNAL<br><span data-font-weight=\"300\">TRABAJO DE FIN DE GRADO<br></span>",
+  "documentHeading": "ENSEÑANZAS ARTÍSTICAS SUPERIORES",
+  "footerText": "SAIC-P7-01-ANEXO 06_V1-20-03-25_REGISTRO_PROPUESTAS_DE_TRIBUNALES_DEL_TFG",
+  "updatedAt": "2026-12-23T10:22:12.292Z",
+  "blocks": [
+    {
+      "id": "VDVT5tEvJg",
+      "type": "header",
+      "data": {
+        "text": "TRIBUNAL",
+        "level": 2,
+        "translation": "TRIBUNAL"
+      }
+    },
+    {
+      "id": "9XIhq8-mD3",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "  ESPECIALIDAD / ESPECIALITAT  ",
+            "content": "  FOTOGRAFÍA, AUDIOVISUALES Y DISEÑO  ",
+            "span": 4
+          },
+          {
+            "header": "  CURSO / CURS  ",
+            "content": " 2024 - 2025  ",
+            "span": 1
+          },
+          {
+            "header": "  CONVOCATORIA / CONVOCATÒRIA  ",
+            "content": " JUNIO / JULIO  ",
+            "span": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "5zwxx-xy4T",
+      "type": "header",
+      "data": {
+        "text": "TRIBUNAL i",
+        "level": 2,
+        "translation": "TRIBUNAL i"
+      }
+    },
+    {
+      "id": "rkSXLQDzTf",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Presidente / Presidenta",
+          "Apellidos Apellido, Nombre",
+          "Secretario / Secretaria",
+          "Apellidos Apellido, Nombre",
+          "Vocal 1",
+          "Apellidos Apellido, Nombre",
+          "Suplente 1",
+          "Apellidos Apellido, Nombre",
+          "Suplente 2",
+          "Apellidos Apellido, Nombre"
+        ],
+        "headings": [
+          "TRIBUNAL EN DEFENSA",
+          "APELLIDOS, NOMBRE"
+        ],
+        "columns": 2
+      }
+    },
+    {
+      "id": "zfV7ASUOiF",
+      "type": "header",
+      "data": {
+        "text": "TRIBUNAL iI",
+        "level": 2,
+        "translation": "TRIBUNAL iI"
+      }
+    },
+    {
+      "id": "-L5hTzBOi4",
+      "type": "list",
+      "data": {
+        "style": "headings",
+        "items": [
+          "Presidente / Presidenta",
+          "Apellidos Apellido, Nombre",
+          "Secretario / Secretaria",
+          "Apellidos Apellido, Nombre",
+          "Vocal 1",
+          "Apellidos Apellido, Nombre",
+          "Suplente 1",
+          "Apellidos Apellido, Nombre",
+          "Suplente 2",
+          "Apellidos Apellido, Nombre"
+        ],
+        "headings": [
+          "TRIBUNAL EN DEFENSA",
+          "APELLIDOS, NOMBRE"
+        ],
+        "columns": 2
+      }
+    },
+    {
+      "id": "kEzCP3Bdbv",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "PRESIDENTE/A DE LA CAE",
+            "name": ""
+          },
+          {
+            "label": "DIRECCIÓN O VICEDIRECCIÓN",
+            "name": ""
+          }
+        ],
+        "date": "23 / 12 / 2026"
+      }
+    }
+  ]
+}
