@@ -502,6 +502,12 @@ input:focus-visible {
     box-shadow: 0 0 0 1px #eaedf0, var(--shadow);
 }
 
+/* La capa de hojas queda detrás del editor: sus pies suben para poder editarlos. */
+.page-sheet .document-footer {
+    z-index: 1;
+    pointer-events: auto;
+}
+
 .document-header,
 .document-heading,
 .document-title-editor,
@@ -790,6 +796,8 @@ body.is-block-dragging * {
 }
 
 .editor-content .codex-editor {
+    /* Editor.js le pone z-index 1 y, con varias páginas, tapaba el pie de la primera. */
+    z-index: auto;
     padding-bottom: 0 !important;
 }
 

@@ -1362,6 +1362,39 @@ function storeDocument(blocks) {
     setSaveState("Copia local actualizada");
 }
 
+// Opción «Clonar» del menú de todos los bloques: inserta debajo una copia con sus contenidos.
+class CloneTune {
+    static get isTune() {
+        return true;
+    }
+
+    constructor({ api, block }) {
+        this.api = api;
+        this.block = block;
+    }
+
+    render() {
+        return {
+            icon: '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8zM3 10.5h-.5v-8h8V3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+            title: "Clonar",
+            name: "clone",
+            closeOnActivate: true,
+            onActivate: () => this.clone()
+        };
+    }
+
+    async clone() {
+        try {
+            const { tool, data } = await this.block.save();
+            const index = this.api.blocks.getBlockIndex(this.block.id) + 1;
+            this.api.blocks.insert(tool, structuredClone(data), {}, index, true);
+        } catch (error) {
+            console.error("No se pudo clonar el bloque:", error);
+            showToast("No se pudo clonar el bloque.");
+        }
+    }
+}
+
 const editor = new EditorJS({
     holder: "editor",
     placeholder: "Empieza a escribir o pulsa + para añadir un bloque…",
@@ -1387,8 +1420,10 @@ const editor = new EditorJS({
             config: { rows: 2, cols: 2, maxcols: TABLE_MAX_COLUMNS }
         },
         datos: DatosTool,
-        signature: SignatureTool
+        signature: SignatureTool,
+        clone: CloneTune
     },
+    tunes: ["clone"],
     data: { blocks: initialDocument.blocks },
     onChange() {
         schedulePagination();
@@ -1453,25 +1488,28 @@ function patchUndo(history) {
         }
     };
 
-    // Un paso que solo cambia el orden de los bloques (arrastrar y soltar) se deshace y rehace
-    // dibujando el documento entero: el complemento falla al rehacerlo si es el primer paso.
-    const isReorder = (from, to) => from.length === to.length &&
-        from.some((block, index) => block.id !== to[index].id) &&
-        from.every(block => to.some(other => other.id === block.id));
+    // Un paso que cambia la lista de bloques (moverlos, insertar, clonar o borrar) se deshace y
+    // rehace dibujando el documento entero: el complemento rehace mal un bloque insertado en
+    // medio (lo añade al final) o un cambio de orden que sea el primer paso.
+    const changesBlockList = (from, to) => from.length !== to.length ||
+        from.some((block, index) => block.id !== to[index].id);
 
     const wrapStep = (name, offset) => {
         const original = history[name].bind(history);
         history[name] = async () => {
-            const current = history.stack[history.position];
-            const target = history.stack[history.position + offset];
-            if (!target || !isReorder(current.state, target.state)) {
+            const current = history.stack[history.position].state;
+            const target = history.stack[history.position + offset]?.state;
+            if (!target || !changesBlockList(current, target)) {
                 return original();
             }
             history.position += offset;
             history.shouldSaveHistory = false;
-            await editor.blocks.render({ blocks: target.state });
+            await editor.blocks.render({ blocks: target });
+            // El cursor queda en el primer bloque que ha cambiado de sitio.
+            const changed = target.findIndex((block, index) => block.id !== current[index]?.id);
+            editor.caret.setToBlock(changed < 0 ? target.length - 1 : changed, "end");
             schedulePagination();
-            storeDocument(target.state);
+            storeDocument(target);
         };
     };
     wrapStep("undo", -1);
@@ -1883,7 +1921,7 @@ const pageLayer = document.getElementById("pageLayer");
 const pageCount = document.getElementById("pageCount");
 const documentPageNumber = document.getElementById("documentPageNumber");
 let paginationFrame = 0;
-let pageLayerKey = "";
+let pageLayerPages = 0;
 
 function mmToPx(mm) {
     return mm * 96 / 25.4;
@@ -1965,12 +2003,21 @@ function formatPageNumber(page, pages) {
     return `PÁGINA ${page} DE ${pages}`;
 }
 
+// Las hojas solo se reconstruyen al cambiar el número de páginas, para no quitar el foco a
+// quien escribe en uno de sus pies; el texto del pie se sincroniza aparte.
 function renderPageLayer(pages) {
-    const key = `${pages}\n${footerReference.value}`;
-    if (key === pageLayerKey) {
-        return;
+    if (pages !== pageLayerPages) {
+        buildPageSheets(pages);
     }
-    pageLayerKey = key;
+    pageLayer.querySelectorAll(".footer-reference").forEach(reference => {
+        if (reference.value !== footerReference.value) {
+            reference.value = footerReference.value;
+        }
+    });
+}
+
+function buildPageSheets(pages) {
+    pageLayerPages = pages;
     documentPageNumber.textContent = formatPageNumber(1, pages);
 
     const sheets = Array.from({ length: pages }, (_, index) => {
@@ -1982,10 +2029,12 @@ function renderPageLayer(pages) {
             header.querySelector("img").alt = "";
 
             const footer = documentFooter.cloneNode(true);
-            const reference = document.createElement("span");
-            reference.className = "footer-reference";
-            reference.textContent = footerReference.value;
-            footer.querySelector(".footer-reference").replaceWith(reference);
+            // Editable como el de la página 1: su evento input es el que guarda el texto.
+            const reference = footer.querySelector(".footer-reference");
+            reference.addEventListener("input", () => {
+                footerReference.value = reference.value;
+                footerReference.dispatchEvent(new Event("input"));
+            });
             footer.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
             footer.querySelector(".document-page-number").textContent = formatPageNumber(index + 1, pages);
 
