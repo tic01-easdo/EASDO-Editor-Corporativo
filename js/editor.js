@@ -174,28 +174,220 @@ class SignatureTool {
 }
 
 const LIST_MAX_COLUMNS = 3;
+const LIST_HEADINGS_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M5 8h5M14 8h5"/><path stroke="currentColor" stroke-linecap="round" stroke-width="1.2" d="M5 12h5M14 12h5M5 16h5M14 16h5"/></svg>';
 
 // Lista repartida en 1 a 3 columnas (dato columns). Se llenan de arriba abajo con
 // ceil(elementos / columnas) filas, así que con 7 elementos en 3 columnas quedan 3 · 3 · 1.
 // El CSS usa siempre 3 columnas; con 2, un salto final (data-columns) deja vacía la tercera.
+//
+// El estilo «headings» (Con headings) pone un encabezado sobre cada columna y alinea las filas.
+// La lista de la librería no puede alinear filas, así que dibuja su propia cuadrícula; en ese
+// estilo, items va por filas (incluidas las celdas vacías) y headings tiene un texto por columna.
 class ListTool extends List {
     constructor(options) {
         super(options);
         const columns = Number(options.data && options.data.columns);
         this.columns = Number.isInteger(columns) ? Math.min(Math.max(columns, 1), LIST_MAX_COLUMNS) : 1;
+        const headings = options.data && options.data.headings;
+        this.headings = Array.isArray(headings) ? headings.slice(0, LIST_MAX_COLUMNS) : [];
         this.block = options.block;
     }
 
-    render() {
-        const wrapper = super.render();
-        this.observeColumns();
-        return wrapper;
+    static get sanitize() {
+        return { ...super.sanitize, headings: { br: true } };
     }
 
-    // Cambiar entre viñetas y numerada sustituye el ul/ol por uno nuevo.
-    toggleTune(style) {
-        super.toggleTune(style);
+    // El contenedor es fijo: dentro va el ul/ol de la librería o la cuadrícula de «headings».
+    render() {
+        this.root = document.createElement("div");
+        if (this._data.style === "headings") {
+            this.drawGrid(this.toRows(this._data.items));
+        } else {
+            this.drawList();
+        }
+        return this.root;
+    }
+
+    drawList() {
+        this.grid = null;
+        this.root.replaceChildren(super.render());
         this.observeColumns();
+    }
+
+    // Cambiar entre viñetas y numerada sustituye el ul/ol por uno nuevo. Al pasar a «headings»
+    // se conserva la disposición (de arriba abajo); al volver se lee columna a columna.
+    toggleTune(style) {
+        const current = this._data.style;
+        if (style === current) {
+            return;
+        }
+        if (style === "headings") {
+            const items = super.save().items;
+            const count = Math.max(Math.ceil(items.length / this.columns), 1);
+            const rows = Array.from({ length: count }, (_, row) =>
+                Array.from({ length: this.columns }, (__, column) => items[column * count + row] || ""));
+            this.columnObserver.disconnect();
+            this._data.style = style;
+            this.drawGrid(rows);
+        } else if (current === "headings") {
+            const rows = this.readRows();
+            const items = [];
+            for (let column = 0; column < this.columns; column++) {
+                rows.forEach(row => row[column] && items.push(row[column]));
+            }
+            this._data.style = style;
+            this._data.items = items;
+            this.drawList();
+        } else {
+            super.toggleTune(style);
+            this.observeColumns();
+            return;
+        }
+        this.block.dispatchChange();
+    }
+
+    toRows(items) {
+        const rows = [];
+        for (let index = 0; index < items.length; index += this.columns) {
+            rows.push(Array.from({ length: this.columns }, (_, column) => items[index + column] || ""));
+        }
+        return rows.length ? rows : [Array(this.columns).fill("")];
+    }
+
+    drawGrid(rows) {
+        const grid = document.createElement("div");
+        grid.className = `${this.api.styles.block} cdx-list-headings`;
+        for (let column = 0; column < this.columns; column++) {
+            grid.append(this.createCell("heading", column, this.headings[column]));
+        }
+        rows.forEach(row => row.forEach((value, column) => grid.append(this.createCell("cell", column, value))));
+        if (!this.readOnly) {
+            grid.addEventListener("keydown", event => this.onGridKeydown(event));
+        }
+        this.root.replaceChildren(grid);
+        this.grid = grid;
+    }
+
+    createCell(type, column, value = "") {
+        const cell = document.createElement("div");
+        cell.className = `cdx-list-headings__${type}`;
+        cell.style.gridColumnStart = column + 1;
+        cell.contentEditable = this.readOnly ? "false" : "true";
+        cell.setAttribute("role", "textbox");
+        cell.setAttribute("aria-label", type === "heading"
+            ? `Encabezado de la columna ${column + 1}`
+            : `Texto de la columna ${column + 1}`);
+        if (type === "heading") {
+            cell.dataset.placeholder = "ENCABEZADO";
+        }
+        cell.innerHTML = value;
+        return cell;
+    }
+
+    // Al vaciar un campo, el navegador puede dejar un <br>.
+    cellValue(cell) {
+        return cell.textContent.trim() ? cell.innerHTML : "";
+    }
+
+    getCells(type) {
+        return Array.from(this.grid.querySelectorAll(`.cdx-list-headings__${type}`));
+    }
+
+    readHeadings() {
+        this.headings = this.getCells("heading").map(cell => this.cellValue(cell));
+        return this.headings;
+    }
+
+    readRows() {
+        this.readHeadings();
+        return this.toRows(this.getCells("cell").map(cell => this.cellValue(cell)));
+    }
+
+    // Intro añade una fila (en la última, si está vacía, sale de la lista) y Retroceso borra una
+    // fila vacía. Se detiene el evento para que Editor.js no parta ni una bloques.
+    onGridKeydown(event) {
+        const enter = event.key === "Enter" && !event.shiftKey && !event.isComposing;
+        const backspace = event.key === "Backspace";
+        if (!enter && !backspace && event.key !== "Delete") {
+            return;
+        }
+        const cell = event.target.closest(".cdx-list-headings__heading, .cdx-list-headings__cell");
+        if (!cell) {
+            return;
+        }
+
+        if (!enter) {
+            const selection = window.getSelection();
+            if (!selection.isCollapsed) {
+                event.stopPropagation();
+                return;
+            }
+            const range = selection.getRangeAt(0).cloneRange();
+            range.selectNodeContents(cell);
+            if (backspace) {
+                range.setEnd(selection.anchorNode, selection.anchorOffset);
+            } else {
+                range.setStart(selection.anchorNode, selection.anchorOffset);
+            }
+            event.stopPropagation();
+            if (cell.textContent.trim() && range.toString().length) {
+                return;
+            }
+        }
+        event.preventDefault();
+        event.stopPropagation();
+
+        const cells = this.getCells("cell");
+        const index = cells.indexOf(cell);
+        const column = index < 0 ? this.getCells("heading").indexOf(cell) : index % this.columns;
+        const row = index < 0 ? -1 : Math.floor(index / this.columns);
+        const rowCount = cells.length / this.columns;
+        const rowCells = cells.slice(row * this.columns, (row + 1) * this.columns);
+        const emptyRow = row >= 0 && rowCount > 1 && rowCells.every(item => !item.textContent.trim());
+
+        if (enter) {
+            if (emptyRow && row === rowCount - 1) {
+                rowCells.forEach(item => item.remove());
+                this.api.blocks.insert();
+                this.api.caret.setToBlock(this.api.blocks.getCurrentBlockIndex());
+                return;
+            }
+            const added = Array.from({ length: this.columns }, (_, position) => this.createCell("cell", position));
+            const next = cells[(row + 1) * this.columns];
+            added.forEach(item => this.grid.insertBefore(item, next || null));
+            added[column].focus();
+        } else if (backspace && emptyRow) {
+            const target = row > 0 ? cells[index - this.columns] : cells[index + this.columns];
+            rowCells.forEach(item => item.remove());
+            this.focusEnd(target);
+        }
+    }
+
+    focusEnd(cell) {
+        cell.focus();
+        window.getSelection().selectAllChildren(cell);
+        window.getSelection().collapseToEnd();
+    }
+
+    setColumns(columns) {
+        if (this._data.style !== "headings") {
+            this.columns = columns;
+            this.updateColumns();
+        } else {
+            const rows = this.readRows();
+            this.columns = columns;
+            this.drawGrid(rows.map(row => Array.from({ length: columns }, (_, column) => row[column] || "")));
+            this.headings = this.headings.slice(0, columns);
+        }
+        this.block.dispatchChange();
+    }
+
+    // La librería redibuja la lista entera al pegar; aquí se redibuja dentro del contenedor.
+    onPaste(event) {
+        const data = this.pasteHandler(event.detail.data);
+        this._data.style = data.style;
+        this._data.items = data.items;
+        this.drawList();
     }
 
     observeColumns() {
@@ -227,32 +419,33 @@ class ListTool extends List {
         return [
             ...super.renderSettings(),
             {
+                icon: LIST_HEADINGS_ICON,
+                label: "Con headings",
+                isActive: this._data.style === "headings",
+                closeOnActivate: true,
+                onActivate: () => this.toggleTune("headings")
+            },
+            {
                 icon: '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M8 4v8M4 8h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
                 title: "Añadir columna",
                 isDisabled: this.columns >= LIST_MAX_COLUMNS,
                 closeOnActivate: true,
-                onActivate: () => {
-                    this.columns += 1;
-                    this.updateColumns();
-                    this.block.dispatchChange();
-                }
+                onActivate: () => this.setColumns(this.columns + 1)
             },
             {
                 icon: '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
                 title: "Quitar columna",
                 isDisabled: this.columns <= 1,
                 closeOnActivate: true,
-                onActivate: () => {
-                    this.columns -= 1;
-                    this.updateColumns();
-                    this.block.dispatchChange();
-                }
+                onActivate: () => this.setColumns(this.columns - 1)
             }
         ];
     }
 
     save() {
-        const data = { ...super.save() };
+        const data = this._data.style === "headings"
+            ? { style: "headings", items: this.readRows().flat(), headings: this.readHeadings() }
+            : { ...super.save() };
         if (this.columns > 1) {
             data.columns = this.columns;
         }
@@ -1130,7 +1323,7 @@ function countWords(blocks) {
             case "header":
                 return `${data.text || ""} ${data.translation || ""}`;
             case "list":
-                return Array.isArray(data.items) ? data.items.map(item =>
+                return Array.isArray(data.items) ? [...(data.headings || []), ...data.items].map(item =>
                     typeof item === "string" ? item : item.content || ""
                 ).join(" ") : "";
             case "table":
@@ -1260,6 +1453,30 @@ function patchUndo(history) {
         }
     };
 
+    // Un paso que solo cambia el orden de los bloques (arrastrar y soltar) se deshace y rehace
+    // dibujando el documento entero: el complemento falla al rehacerlo si es el primer paso.
+    const isReorder = (from, to) => from.length === to.length &&
+        from.some((block, index) => block.id !== to[index].id) &&
+        from.every(block => to.some(other => other.id === block.id));
+
+    const wrapStep = (name, offset) => {
+        const original = history[name].bind(history);
+        history[name] = async () => {
+            const current = history.stack[history.position];
+            const target = history.stack[history.position + offset];
+            if (!target || !isReorder(current.state, target.state)) {
+                return original();
+            }
+            history.position += offset;
+            history.shouldSaveHistory = false;
+            await editor.blocks.render({ blocks: target.state });
+            schedulePagination();
+            storeDocument(target.state);
+        };
+    };
+    wrapStep("undo", -1);
+    wrapStep("redo", 1);
+
     // El complemento solo escucha los atajos dentro del editor, pero muchas opciones del menú
     // del bloque dejan el foco en <body>. Fuera de cualquier campo se le pasan los atajos.
     document.addEventListener("keydown", event => {
@@ -1282,14 +1499,131 @@ function patchUndo(history) {
     });
 }
 
+// Mover bloques arrastrando el botón ⠿; un clic sin arrastrar abre su menú como siempre.
+// Editor.js 2.30.8 abre el menú en mousedown, así que ese evento se retiene y, si el ratón
+// no llega a moverse, se le reenvía al soltar.
+const BLOCK_DRAG_THRESHOLD = 5;
+const BLOCK_DRAG_SCROLL_EDGE = 90;
+const BLOCK_DRAG_SCROLL_STEP = 12;
+
+function enableBlockDrag() {
+    const holder = document.getElementById("editor");
+    let hoveredBlock = null;
+    let replaying = false;
+
+    holder.addEventListener("mouseover", event => {
+        hoveredBlock = event.target.closest(".ce-block") || hoveredBlock;
+    });
+
+    holder.addEventListener("mousedown", event => {
+        const button = event.target.closest(".ce-toolbar__settings-btn");
+        if (!button || replaying || event.button !== 0) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+
+        const blocks = Array.from(holder.querySelectorAll(".ce-block"));
+        const hoveredIndex = blocks.indexOf(hoveredBlock);
+        const from = hoveredIndex >= 0 ? hoveredIndex : editor.blocks.getCurrentBlockIndex();
+        const source = blocks[from];
+        const startX = event.clientX;
+        const startY = event.clientY;
+        let pointerY = startY;
+        let line = null;
+        let to = from;
+        let frame = 0;
+
+        const updateTarget = () => {
+            const rects = blocks.map(block => block.getBoundingClientRect());
+            const found = rects.findIndex(rect => pointerY < rect.top + rect.height / 2);
+            const slot = found < 0 ? blocks.length : found;
+            const edge = slot < blocks.length ? rects[slot] : rects[blocks.length - 1];
+            to = slot > from ? slot - 1 : slot;
+            line.style.top = `${slot < blocks.length ? edge.top : edge.bottom}px`;
+            line.style.left = `${edge.left}px`;
+            line.style.width = `${edge.width}px`;
+        };
+
+        const scrollAtEdges = () => {
+            const step = pointerY < BLOCK_DRAG_SCROLL_EDGE ? -BLOCK_DRAG_SCROLL_STEP
+                : pointerY > window.innerHeight - BLOCK_DRAG_SCROLL_EDGE ? BLOCK_DRAG_SCROLL_STEP : 0;
+            if (step) {
+                window.scrollBy(0, step);
+                updateTarget();
+            }
+            frame = requestAnimationFrame(scrollAtEdges);
+        };
+
+        const move = moveEvent => {
+            pointerY = moveEvent.clientY;
+            if (!line) {
+                const distance = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
+                if (!source || distance < BLOCK_DRAG_THRESHOLD) {
+                    return;
+                }
+                editor.toolbar.toggleBlockSettings(false);
+                line = document.createElement("div");
+                line.className = "block-drop-line";
+                document.body.append(line);
+                document.body.classList.add("is-block-dragging");
+                source.classList.add("is-dragged");
+                frame = requestAnimationFrame(scrollAtEdges);
+            }
+            updateTarget();
+        };
+
+        const stop = () => {
+            document.removeEventListener("mousemove", move);
+            document.removeEventListener("mouseup", release);
+            document.removeEventListener("keydown", cancel, true);
+            window.removeEventListener("blur", stop);
+            cancelAnimationFrame(frame);
+            if (line) {
+                line.remove();
+                document.body.classList.remove("is-block-dragging");
+                source.classList.remove("is-dragged");
+            }
+        };
+
+        const release = () => {
+            const dragged = Boolean(line);
+            stop();
+            if (!dragged) {
+                replaying = true;
+                button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+                replaying = false;
+            } else if (to !== from) {
+                editor.blocks.move(to, from);
+                editor.toolbar.close();
+            }
+        };
+
+        const cancel = keyEvent => {
+            if (keyEvent.key === "Escape") {
+                keyEvent.preventDefault();
+                keyEvent.stopPropagation();
+                stop();
+            }
+        };
+
+        document.addEventListener("mousemove", move);
+        document.addEventListener("mouseup", release);
+        document.addEventListener("keydown", cancel, true);
+        window.addEventListener("blur", stop);
+    }, true);
+}
+
 editor.isReady.then(() => {
+    enableBlockDrag();
     undo = new Undo({
         editor,
         maxLength: 100,
         config: { shortcuts: { undo: "CMD+Z", redo: ["CMD+Y", "CMD+SHIFT+Z"] } }
     });
     patchUndo(undo);
-    resetUndoHistory(initialDocument.blocks);
+    // Con los bloques que devuelve el editor, que siempre llevan id.
+    editor.save().then(({ blocks }) => resetUndoHistory(blocks.length ? blocks : initialDocument.blocks));
     countWords(initialDocument.blocks);
     setSaveState("Copia local actualizada");
     if (initialDocument.error) {
