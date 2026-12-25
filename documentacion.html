@@ -106,12 +106,23 @@
         <h1>Documentación</h1>
         <p class="subtitle">Editor Oficina</p>
 
-        <h2>Guardar documentos: limitaciones del diálogo de guardado</h2>
+        <h2>Guardar documentos</h2>
+        <ul>
+            <li>
+                <strong>Guardar</strong> (Ctrl/Cmd+S) sobrescribe el archivo abierto. La primera vez tras abrirlo, o tras
+                recargar la página, pide confirmación; también si el archivo ha cambiado fuera de la aplicación.
+                Si el documento es nuevo, funciona como «Guardar como».
+            </li>
+            <li>
+                <strong>Guardar como</strong> (Ctrl/Cmd+Mayús+S) crea un archivo nuevo y propone el título del documento
+                como nombre. Ese archivo pasa a ser el abierto; el original no cambia.
+            </li>
+        </ul>
         <p>
-            Al pulsar <strong>Guardar</strong>, el editor intenta abrir el diálogo «Guardar como» del sistema
-            para que el usuario elija la carpeta y el nombre del archivo <code>.json</code>. El nombre propuesto
-            es el título del documento. Este diálogo depende de la API <code>showSaveFilePicker</code>
-            (File System Access API), que no está disponible en todos los navegadores ni en todas las situaciones.
+            El nombre del archivo abierto aparece en la barra lateral, y la barra superior indica si hay cambios sin
+            guardar. En el primer guardado, el navegador puede pedir además su propio permiso para modificar el archivo.
+            Todo esto depende de la File System Access API, que no está disponible en todos los navegadores ni en
+            todas las situaciones.
         </p>
 
         <h3>Compatibilidad por navegador</h3>
@@ -125,7 +136,14 @@
             <tbody>
                 <tr>
                     <td>Chrome, Edge, Opera (escritorio)</td>
-                    <td>Se abre el diálogo «Guardar como» y el usuario elige dónde guardar.</td>
+                    <td>Funcionan «Guardar» y «Guardar como».</td>
+                </tr>
+                <tr>
+                    <td>Brave (escritorio)</td>
+                    <td>
+                        La función viene desactivada y ambos botones descargan una copia. Para activarla, abre
+                        <code>brave://flags</code>, busca «File System Access API», elige <em>Enabled</em> y reinicia Brave.
+                    </td>
                 </tr>
                 <tr>
                     <td>Firefox</td>
@@ -155,7 +173,7 @@
             <li><strong>No funciona</strong> al abrir <code>index.html</code> directamente como archivo (<code>file://</code>).</li>
             <li><strong>No funciona</strong> al acceder desde otro equipo por HTTP sin cifrar (por ejemplo, <code>http://192.168.1.20:8000</code>).</li>
         </ul>
-        <p>En estos casos el editor usa automáticamente la descarga normal.</p>
+        <p>En estos casos ambos botones descargan una copia y el archivo original no se modifica: hay que sustituirlo a mano.</p>
 
         <h3>Otros detalles</h3>
         <ul>
@@ -173,7 +191,7 @@
         <div class="note">
             El guardado automático del editor no se ve afectado: el documento se sigue guardando en el
             almacenamiento local del navegador (<code>localStorage</code>) mientras se escribe. Ese guardado
-            pertenece a cada navegador y equipo; para conservar o mover un documento hay que guardarlo con el botón <strong>Guardar</strong>.
+            pertenece a cada navegador y equipo; para conservar o mover un documento hay que guardarlo en un archivo con <strong>Guardar</strong> o <strong>Guardar como</strong>.
         </div>
     </main>
 </body>

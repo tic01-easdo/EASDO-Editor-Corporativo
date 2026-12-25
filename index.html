@@ -34,7 +34,10 @@
             </div>
             <div class="document-link is-current" aria-current="page">
                 <span class="document-indicator" aria-hidden="true"></span>
-                <span class="document-link-title">Documento sin título</span>
+                <span class="document-link-text">
+                    <span class="document-link-title">Documento sin título</span>
+                    <small class="document-link-file">Sin archivo</small>
+                </span>
             </div>
 
             <!-- TEMPORAL: propuestas y cambios pendientes (js/pendientes.js) -->
@@ -71,7 +74,7 @@
                 <div class="topbar-actions">
                     <div class="save-state" id="saveState" role="status" aria-live="polite">
                         <span class="save-dot"></span>
-                        <span id="saveStateText">Copia local actualizada</span>
+                        <span id="saveStateText">Cargando…</span>
                     </div>
                     <button class="button button-secondary" id="loadButton" type="button" aria-label="Cargar documento JSON">
                         <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -88,8 +91,17 @@
                         </svg>
                         <span>Imprimir</span>
                     </button>
+                    <button class="button button-secondary" id="saveAsButton" type="button"
+                        aria-label="Guardar como un archivo nuevo"
+                        title="Guardar en un archivo nuevo (Ctrl/Cmd+Mayús+S)">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M12 2.75H5v14.5h5M12 2.75l4 4V10M12 2.75v4h4M15 12.5v5M12.5 15h5" />
+                        </svg>
+                        <span>Guardar como</span>
+                    </button>
                     <button class="button button-primary" id="saveButton" type="button"
-                        aria-label="Guardar documento como JSON">
+                        aria-label="Guardar en el archivo abierto"
+                        title="Guardar en el archivo abierto (Ctrl/Cmd+S)">
                         <svg viewBox="0 0 20 20" aria-hidden="true">
                             <path d="M10 3v10m0 0 4-4m-4 4-4-4M4 14v3h12v-3" />
                         </svg>
@@ -222,6 +234,17 @@
     </div>
 
     <input id="loadFileInput" type="file" accept=".json,application/json" hidden>
+    <dialog class="app-dialog" id="overwriteDialog" aria-labelledby="overwriteTitle" aria-describedby="overwriteText">
+        <form method="dialog">
+            <h2 id="overwriteTitle"></h2>
+            <p id="overwriteText"></p>
+            <div class="app-dialog-actions">
+                <button class="button button-secondary" value="">Cancelar</button>
+                <button class="button button-secondary" value="save-as" autofocus>Guardar como…</button>
+                <button class="button button-primary" value="overwrite">Sobrescribir</button>
+            </div>
+        </form>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@2.30.8/dist/editorjs.umd.js"></script>

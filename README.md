@@ -17,7 +17,7 @@ Las bibliotecas Editor.js se cargan desde jsDelivr, así que el navegador necesi
 - Inserción de texto, encabezados, listas, tablas, bloques de datos y bloques de firma.
 - Bloques de datos con celdas configurables en una cuadrícula de siete columnas; cada celda tiene campos `header` y `content`.
 - Guardado automático en el almacenamiento local del navegador.
-- Importación y exportación de documentos JSON.
+- Documentos en archivos JSON: «Guardar» sobrescribe el archivo abierto y «Guardar como» crea otro (Chrome, Edge y Brave; en Brave hay que activarlo, ver `documentacion.html`).
 - Impresión del documento con una hoja de estilos optimizada.
 - Diseño adaptable a pantallas pequeñas.
 

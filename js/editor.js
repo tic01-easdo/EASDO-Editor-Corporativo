@@ -1429,6 +1429,7 @@ function readInitialDocument() {
                 ? data.documentHeading
                 : DEFAULT_DOCUMENT_HEADING,
             footerText: typeof data.footerText === "string" ? data.footerText : DEFAULT_FOOTER_TEXT,
+            fileKey: data.fileKey,
             blocks: data.blocks
         };
     } catch (error) {
@@ -1453,6 +1454,7 @@ const titleEditor = document.querySelector(".document-title-editor");
 const footerReference = document.getElementById("footerReference");
 const breadcrumbTitle = document.getElementById("breadcrumbTitle");
 const sidebarDocumentTitle = document.querySelector(".document-link-title");
+const sidebarFileName = document.querySelector(".document-link-file");
 const saveState = document.getElementById("saveState");
 const saveStateText = document.getElementById("saveStateText");
 const wordCount = document.getElementById("wordCount");
@@ -1693,15 +1695,16 @@ titleInput.addEventListener("paste", event => {
 
 function setSaveState(label, state = "") {
     saveStateText.textContent = label;
-    saveState.classList.toggle("is-saving", state === "saving");
+    saveState.title = label;
+    saveState.classList.toggle("is-saving", state === "saving" || state === "unsaved");
     saveState.classList.toggle("is-error", state === "error");
 }
 
-function showToast(message) {
+function showToast(message, duration = 2800) {
     toast.textContent = message;
     toast.classList.add("is-visible");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 2800);
+    toastTimer = setTimeout(() => toast.classList.remove("is-visible"), duration);
 }
 
 function countWords(blocks) {
@@ -1736,20 +1739,64 @@ function countWords(blocks) {
     wordCount.textContent = `${words.length} ${words.length === 1 ? "palabra" : "palabras"}`;
 }
 
-function storeDocument(blocks) {
-    const data = {
-        version: 1,
+// Archivo del que procede el documento (ver saveDocument()). `savedContent` es lo que contiene el
+// archivo; `confirmed`, si ya se ha aceptado sobrescribirlo; `key` lo une a la copia local.
+let currentFile = {
+    handle: null,
+    name: null,
+    lastModified: 0,
+    confirmed: false,
+    key: null,
+    savedContent: comparableContent({
+        titleMarkup: sanitizeTitleMarkup(plainTextToTitleMarkup(DEFAULT_TITLE)),
+        documentHeading: DEFAULT_DOCUMENT_HEADING,
+        footerText: DEFAULT_FOOTER_TEXT,
+        blocks: []
+    })
+};
+let latestContent = currentFile.savedContent;
+
+function currentDocument(blocks) {
+    return {
         title: getTitleText().trim() || DEFAULT_TITLE,
         titleMarkup: sanitizeTitleMarkup(titleInput.innerHTML),
         documentHeading: documentHeadingInput.value,
         footerText: footerReference.value,
-        updatedAt: new Date().toISOString(),
         blocks
+    };
+}
+
+// Lo que cuenta como cambio: ni los id de los bloques ni las fechas.
+function comparableContent({ titleMarkup, documentHeading, footerText, blocks }) {
+    return JSON.stringify([titleMarkup, documentHeading, footerText, blocks.map(({ type, data }) => [type, data])]);
+}
+
+function isDocumentDirty() {
+    return latestContent !== currentFile.savedContent;
+}
+
+function updateFileState(data) {
+    latestContent = comparableContent(data);
+    sidebarFileName.textContent = currentFile.name || "Sin archivo";
+    sidebarFileName.title = currentFile.name || "";
+    if (isDocumentDirty()) {
+        setSaveState("Cambios sin guardar", "unsaved");
+    } else {
+        setSaveState(currentFile.name ? "Guardado en archivo" : "Documento nuevo");
+    }
+}
+
+function storeDocument(blocks) {
+    const data = {
+        version: 1,
+        ...currentDocument(blocks),
+        updatedAt: new Date().toISOString(),
+        fileKey: currentFile.key
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     displayTitle(data.title);
     countWords(blocks);
-    setSaveState("Copia local actualizada");
+    updateFileState(data);
 }
 
 // Opción «Clonar» del menú de todos los bloques: inserta debajo una copia con sus contenidos.
@@ -2121,9 +2168,12 @@ editor.isReady.then(() => {
     });
     patchUndo(undo);
     // Con los bloques que devuelve el editor, que siempre llevan id.
-    editor.save().then(({ blocks }) => resetUndoHistory(blocks.length ? blocks : initialDocument.blocks));
+    const saved = editor.save();
+    saved.then(({ blocks }) => resetUndoHistory(blocks.length ? blocks : initialDocument.blocks));
     countWords(initialDocument.blocks);
-    setSaveState("Copia local actualizada");
+    if (!initialDocument.error) {
+        Promise.all([saved, restoreCurrentFile()]).then(([{ blocks }]) => updateFileState(currentDocument(blocks)));
+    }
     if (initialDocument.error) {
         setSaveState("No se pudo recuperar", "error");
         showToast("No se pudo recuperar el documento local. Puedes cargar una copia JSON.");
@@ -2237,63 +2287,237 @@ function validateDocument(data) {
     return { title, titleMarkup, documentHeading, footerText, blocks };
 }
 
-async function saveDocumentToFile() {
+// --- Archivo abierto: «Guardar» lo sobrescribe y «Guardar como» crea otro, que pasa a ser el abierto.
+// Se necesita la File System Access API (Chrome y Edge; en Brave hay que activarla). Sin ella no
+// hay acceso al archivo (`handle` es null) y ambos botones descargan una copia.
+const FILE_DB_NAME = "oficina-archivo";
+const FILE_STORE_NAME = "abierto";
+const FILE_PICKER_OPTIONS = {
+    id: "oficina-documentos",
+    types: [{ description: "Documento JSON", accept: { "application/json": [".json"] } }]
+};
+const overwriteDialog = document.getElementById("overwriteDialog");
+let savingFile = false;
+
+// IndexedDB, porque localStorage no puede guardar el identificador del archivo.
+async function withFileStore(mode, action) {
+    const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(FILE_DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(FILE_STORE_NAME);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+    try {
+        return await new Promise((resolve, reject) => {
+            const request = action(db.transaction(FILE_STORE_NAME, mode).objectStore(FILE_STORE_NAME));
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    } finally {
+        db.close();
+    }
+}
+
+function setCurrentFile(file) {
+    currentFile = { ...file, key: crypto.randomUUID() };
+    rememberCurrentFile();
+}
+
+function rememberCurrentFile() {
+    const { confirmed, ...record } = currentFile;
+    withFileStore("readwrite", store => store.put(record, "archivo"))
+        .catch(error => console.warn("No se pudo recordar el archivo abierto:", error));
+}
+
+// Al recargar. Si la clave no coincide, la copia local es de otro documento (por ejemplo, de otra
+// pestaña) y no se asocia, para no sobrescribir un archivo que no le corresponde.
+async function restoreCurrentFile() {
+    try {
+        const record = await withFileStore("readonly", store => store.get("archivo"));
+        if (record && record.key === initialDocument.fileKey && !currentFile.key) {
+            currentFile = { ...record, confirmed: false };
+        }
+    } catch (error) {
+        console.warn("No se pudo recuperar el archivo abierto:", error);
+    }
+}
+
+async function hasUnsavedChanges() {
+    const { blocks } = await editor.save();
+    storeDocument(blocks);
+    return isDocumentDirty();
+}
+
+// Devuelve "overwrite", "save-as" o "" (cancelar). `missing`: el archivo ya no existe.
+function askOverwrite({ changed = false, missing = false } = {}) {
+    overwriteDialog.querySelector("h2").textContent = missing
+        ? `No se encuentra «${currentFile.name}»`
+        : `Se sobrescribirá «${currentFile.name}»`;
+    overwriteDialog.querySelector("p").textContent = missing
+        ? "Se ha movido, borrado o cambiado de nombre. Puedes guardar el documento en un archivo nuevo."
+        : changed
+            ? "El archivo ha cambiado fuera de la aplicación desde que lo abriste. Si continúas, esos cambios se perderán."
+            : "El contenido anterior del archivo se perderá. Para conservarlo, elige «Guardar como…».";
+    overwriteDialog.querySelector("[value='overwrite']").hidden = missing;
+    overwriteDialog.returnValue = "";
+    overwriteDialog.showModal();
+    return new Promise(resolve => {
+        overwriteDialog.addEventListener("close", () => resolve(overwriteDialog.returnValue), { once: true });
+    });
+}
+
+async function fileChangedOnDisk({ handle, lastModified }) {
+    // Sin permiso de lectura (tras recargar) se comprueba después de pedirlo.
+    if (await handle.queryPermission({ mode: "read" }) !== "granted") {
+        return false;
+    }
+    return (await handle.getFile()).lastModified !== lastModified;
+}
+
+function suggestedFileName() {
     const title = getTitleText().trim() || DEFAULT_TITLE;
-    const fileName = `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-") || "documento"}.json`;
-    let fileHandle = null;
+    return `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-") || "documento"}.json`;
+}
+
+async function buildDocumentFile() {
+    await editor.isReady;
+    const { blocks } = await editor.save();
+    storeDocument(blocks);
+    const payload = {
+        app: "Oficina",
+        version: 1,
+        ...currentDocument(blocks),
+        updatedAt: new Date().toISOString()
+    };
+    return {
+        content: comparableContent(payload),
+        blob: new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
+    };
+}
+
+async function writeDocumentFile(handle) {
+    const { content, blob } = await buildDocumentFile();
+    const writable = await handle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    const { lastModified } = await handle.getFile();
+    const saved = { handle, name: handle.name, savedContent: content, lastModified, confirmed: true };
+    if (handle === currentFile.handle) {
+        Object.assign(currentFile, saved);
+        rememberCurrentFile();
+    } else {
+        setCurrentFile(saved);
+    }
+    // Se vuelve a leer el editor por si se ha escrito algo mientras se guardaba.
+    await hasUnsavedChanges();
+    showToast(`Guardado en «${handle.name}».`);
+}
+
+async function downloadDocument(fileName) {
+    const { blob } = await buildDocumentFile();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Se ha descargado una copia: este navegador no puede modificar el archivo original." +
+        (navigator.brave ? " Para permitirlo, activa «File System Access API» en brave://flags." : ""), 8000);
+}
+
+async function saveDocumentAs() {
+    const fileName = suggestedFileName();
     // El selector se abre antes de cualquier espera para no perder la activación del clic.
     if (typeof window.showSaveFilePicker === "function") {
+        let handle = null;
         try {
-            fileHandle = await window.showSaveFilePicker({
+            handle = await window.showSaveFilePicker({
+                ...FILE_PICKER_OPTIONS,
                 suggestedName: fileName,
-                types: [{ description: "Documento JSON", accept: { "application/json": [".json"] } }]
+                ...(currentFile.handle && { startIn: currentFile.handle })
             });
         } catch (error) {
             if (error.name === "AbortError") return;
             console.warn("No se pudo abrir el selector de archivos; se usará la descarga:", error);
         }
-    }
-    try {
-        await editor.isReady;
-        const output = await editor.save();
-        storeDocument(output.blocks);
-        const payload = {
-            app: "Oficina",
-            version: 1,
-            title,
-            titleMarkup: sanitizeTitleMarkup(titleInput.innerHTML),
-            documentHeading: documentHeadingInput.value,
-            footerText: footerReference.value,
-            updatedAt: new Date().toISOString(),
-            blocks: output.blocks
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        if (fileHandle) {
-            const writable = await fileHandle.createWritable();
-            await writable.write(blob);
-            await writable.close();
-        } else {
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = fileName;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (handle) {
+            await writeDocumentFile(handle);
+            return;
         }
-        showToast("Documento guardado como JSON.");
+    }
+    await downloadDocument(fileName);
+}
+
+async function saveDocument() {
+    const { handle, name } = currentFile;
+    if (!handle) {
+        if (name && typeof window.showSaveFilePicker !== "function") {
+            await downloadDocument(name);
+        } else {
+            await saveDocumentAs();
+        }
+        return;
+    }
+
+    try {
+        let changed = await fileChangedOnDisk(currentFile);
+        let choice = !currentFile.confirmed || changed ? await askOverwrite({ changed }) : "overwrite";
+        if (choice === "overwrite") {
+            if (await handle.requestPermission({ mode: "readwrite" }) !== "granted") {
+                showToast("No se ha guardado: falta el permiso para modificar el archivo.");
+                return;
+            }
+            if (!changed && await fileChangedOnDisk(currentFile)) {
+                choice = await askOverwrite({ changed: true });
+            }
+        }
+        if (choice === "overwrite") {
+            await writeDocumentFile(handle);
+        } else if (choice === "save-as") {
+            await saveDocumentAs();
+        }
+    } catch (error) {
+        if (error.name !== "NotFoundError") {
+            throw error;
+        }
+        if (await askOverwrite({ missing: true }) === "save-as") {
+            await saveDocumentAs();
+        }
+    }
+}
+
+async function runSave(action) {
+    if (savingFile) {
+        return;
+    }
+    savingFile = true;
+    try {
+        await action();
     } catch (error) {
         console.error("No se pudo guardar el documento:", error);
         setSaveState("Error al guardar", "error");
         showToast("No se pudo guardar el documento.");
+    } finally {
+        savingFile = false;
     }
 }
 
-document.getElementById("saveButton").addEventListener("click", saveDocumentToFile);
-document.getElementById("loadButton").addEventListener("click", () => loadFileInput.click());
+document.getElementById("saveButton").addEventListener("click", () => runSave(saveDocument));
+document.getElementById("saveAsButton").addEventListener("click", () => runSave(saveDocumentAs));
+document.addEventListener("keydown", event => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "s") {
+        return;
+    }
+    event.preventDefault();
+    if (!event.repeat) {
+        runSave(event.shiftKey ? saveDocumentAs : saveDocument);
+    }
+}, true);
 document.getElementById("printButton").addEventListener("click", () => window.print());
-// Sustituye el documento entero (al cargar un archivo o crear uno nuevo), lo guarda
-// y reinicia el historial de deshacer.
-async function applyDocumentState({ blocks, title, titleMarkup, documentHeading, footerText }) {
+
+// Sustituye el documento entero (al cargar un archivo o crear uno nuevo), lo guarda, cambia el
+// archivo abierto y reinicia el historial de deshacer.
+async function applyDocumentState({ blocks, title, titleMarkup, documentHeading, footerText }, file = {}) {
     await editor.isReady;
     if (blocks.length) {
         await editor.render({ blocks });
@@ -2310,49 +2534,75 @@ async function applyDocumentState({ blocks, title, titleMarkup, documentHeading,
     footerReference.value = footerText;
     displayTitle(getTitleText());
     const output = await editor.save();
+    setCurrentFile({
+        handle: null,
+        name: null,
+        ...file,
+        confirmed: false,
+        savedContent: comparableContent(currentDocument(output.blocks))
+    });
     storeDocument(output.blocks);
     resetUndoHistory(output.blocks);
 }
 
-loadFileInput.addEventListener("change", async event => {
-    const file = event.target.files[0];
-    if (!file) {
-        return;
-    }
-
+async function loadDocumentFile(file, handle = null) {
     try {
-        const data = JSON.parse(await file.text());
-        const loaded = validateDocument(data);
-        if (!window.confirm("Cargar este archivo reemplazará el contenido de este documento. ¿Quieres continuar?")) {
+        const loaded = validateDocument(JSON.parse(await file.text()));
+        if (await hasUnsavedChanges() &&
+            !window.confirm("Hay cambios sin guardar en archivo que se perderán al cargar otro documento. ¿Quieres continuar?")) {
             return;
         }
 
-        await applyDocumentState(loaded);
+        await applyDocumentState(loaded, { handle, name: file.name, lastModified: file.lastModified });
         showToast("Documento cargado correctamente.");
     } catch (error) {
         console.error("No se pudo cargar el documento:", error);
         showToast(`No se pudo cargar: ${error.message}`);
-    } finally {
+    }
+}
+
+// showOpenFilePicker da acceso al archivo para poder sobrescribirlo; el campo de archivo, no.
+document.getElementById("loadButton").addEventListener("click", async () => {
+    if (typeof window.showOpenFilePicker !== "function") {
+        loadFileInput.click();
+        return;
+    }
+    try {
+        const [handle] = await window.showOpenFilePicker(FILE_PICKER_OPTIONS);
+        await loadDocumentFile(await handle.getFile(), handle);
+    } catch (error) {
+        if (error.name !== "AbortError") {
+            console.error("No se pudo abrir el archivo:", error);
+            showToast("No se pudo abrir el archivo.");
+        }
+    }
+});
+
+loadFileInput.addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (file) {
+        await loadDocumentFile(file);
         event.target.value = "";
     }
 });
 
-function createNewDocument() {
-    if (!window.confirm("Se reemplazará el documento actual por uno nuevo. ¿Quieres continuar?")) {
-        return;
-    }
-
-    applyDocumentState({
-        blocks: [],
-        title: DEFAULT_TITLE,
-        documentHeading: DEFAULT_DOCUMENT_HEADING,
-        footerText: DEFAULT_FOOTER_TEXT
-    }).then(() => {
+async function createNewDocument() {
+    try {
+        if (await hasUnsavedChanges() &&
+            !window.confirm("Hay cambios sin guardar en archivo que se perderán al crear un documento nuevo. ¿Quieres continuar?")) {
+            return;
+        }
+        await applyDocumentState({
+            blocks: [],
+            title: DEFAULT_TITLE,
+            documentHeading: DEFAULT_DOCUMENT_HEADING,
+            footerText: DEFAULT_FOOTER_TEXT
+        });
         showToast("Documento nuevo creado.");
-    }).catch(error => {
+    } catch (error) {
         console.error("No se pudo crear un documento nuevo:", error);
         showToast("No se pudo crear el documento.");
-    });
+    }
 }
 
 document.querySelector(".new-document-button").addEventListener("click", createNewDocument);
