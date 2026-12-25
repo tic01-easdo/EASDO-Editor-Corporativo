@@ -29,7 +29,7 @@ BASE_BLOCKS = [
     {"type": "list", "data": {"style": "ordered", "items": ["a", "b", "c", "d"]}},
     {"type": "paragraph", "data": {"text": "Dos"}},
 ]
-SIGNATURE, HEADER, LIST = 1, 2, 3
+PARAGRAPH, SIGNATURE, HEADER, LIST = 0, 1, 2, 3
 SAMPLE_DOCUMENT = Path(__file__).resolve().parent.parent / "docs" / "RESOLUCIÓN GENERAL.json"
 
 results = []
@@ -134,6 +134,9 @@ def main():
             menu_case(page, "Firma · añadir firma", SIGNATURE, ".firma-name", "Añadir firma", click_first)
             menu_case(page, "Firma · quitar última firma", SIGNATURE, ".firma-name", "Quitar última firma", click_first,
                       lambda data: data["signatures"].append({"label": "FIRMA", "name": "LUIS"}))
+            menu_case(page, "Texto · tamaño pequeño", PARAGRAPH, ".ce-paragraph >> nth=0", "Tamaño pequeño", click_first)
+            menu_case(page, "Texto · tamaño normal", PARAGRAPH, ".ce-paragraph >> nth=0", "Tamaño normal", click_first,
+                      lambda data: data.update(size="small"))
             menu_case(page, "Encabezado · bilingüe", HEADER, ".ce-header", "Bilingüe", click_first)
             menu_case(page, "Encabezado · monolingüe", HEADER, ".ce-header", "Monolingüe", click_first,
                       lambda data: data.update(translation="TITOL"))

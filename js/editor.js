@@ -494,38 +494,28 @@ class HeaderTool extends Header {
         this.translationLine = line;
     }
 
+    // El texto quitado se recuerda para recuperarlo si se vuelve a «Bilingüe»; no se guarda.
     removeTranslation() {
+        this.removedTranslation = this.translationLine.innerHTML;
         this.translationLine.remove();
         this.translationLine = null;
         this.wrapper.classList.remove("is-bilingual");
     }
 
     renderSettings() {
-        const bilingual = Boolean(this.translationLine);
         return [
             {
                 icon: HEADER_ICON,
-                label: "Monolingüe",
-                isActive: !bilingual,
+                label: this.translationLine ? "Monolingüe" : "Bilingüe",
                 closeOnActivate: true,
                 onActivate: () => {
                     if (this.translationLine) {
                         this.removeTranslation();
-                        this.block.dispatchChange();
-                    }
-                }
-            },
-            {
-                icon: HEADER_ICON,
-                label: "Bilingüe",
-                isActive: bilingual,
-                closeOnActivate: true,
-                onActivate: () => {
-                    if (!this.translationLine) {
-                        this.addTranslation();
+                    } else {
+                        this.addTranslation(this.removedTranslation);
                         this.translationLine.focus();
-                        this.block.dispatchChange();
                     }
+                    this.block.dispatchChange();
                 }
             }
         ];
@@ -582,28 +572,18 @@ class ParagraphTool extends Paragraph {
     }
 
     setSmall(small) {
-        if (small !== this.small) {
-            this.small = small;
-            this._element.classList.toggle("is-small", small);
-            this.block.dispatchChange();
-        }
+        this.small = small;
+        this._element.classList.toggle("is-small", small);
+        this.block.dispatchChange();
     }
 
     renderSettings() {
         return [
             {
-                icon: PARAGRAPH_ICON,
-                label: "Normal",
-                isActive: !this.small,
+                icon: this.small ? PARAGRAPH_ICON : PARAGRAPH_SMALL_ICON,
+                label: this.small ? "Tamaño normal" : "Tamaño pequeño",
                 closeOnActivate: true,
-                onActivate: () => this.setSmall(false)
-            },
-            {
-                icon: PARAGRAPH_SMALL_ICON,
-                label: "Small",
-                isActive: this.small,
-                closeOnActivate: true,
-                onActivate: () => this.setSmall(true)
+                onActivate: () => this.setSmall(!this.small)
             }
         ];
     }
@@ -623,6 +603,13 @@ const TABLE_SHOW_STRETCH = false;
 const TABLE_MAX_COLUMNS = 10;
 const TABLE_COLUMN_STEP = 5;
 const TABLE_COLUMN_MIN = 5;
+const TABLE_COLUMN_GRIP_ICON = '<svg width="5" height="3" viewBox="0 0 5 3" shape-rendering="crispEdges"><path d="M.5 0v3M2.5 0v3M4.5 0v3" fill="none" stroke="currentColor"/></svg>';
+const TABLE_HEADING_ICON = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M2.5 2.5h11v3h-11z" fill="currentColor" stroke="currentColor"/><path d="M2.5 5.5h11v8h-11zM2.5 8.2h11M2.5 10.8h11M5.7 5.5v8" fill="none" stroke="currentColor"/></svg>';
+const TABLE_NO_HEADING_ICON = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M2.5 5.5h11v8h-11zM2.5 8.2h11M2.5 10.8h11M5.7 5.5v8" fill="none" stroke="currentColor"/></svg>';
+// Botones + de los bordes de la tabla: el mismo dibujo para añadir columna y añadir fila.
+const TABLE_ADD_BUTTON_ICON = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="12" height="12" rx="1"/><path d="M6.5 3v7M3 6.5h7" shape-rendering="crispEdges"/></svg>';
+const TABLE_ADD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M12 7v10M7 12h10"/></svg>';
+const TABLE_ROW_GRIP_ICON = '<svg width="3" height="5" viewBox="0 0 3 5" shape-rendering="crispEdges"><path d="M0 .5h3M0 2.5h3M0 4.5h3" fill="none" stroke="currentColor"/></svg>';
 
 // Anchos de columna en porcentaje (colWidths). Sin colWidths, las columnas se reparten por igual.
 // Los bordes se arrastran desde .tc-col-resizers, que se superpone a la tabla en .tc-wrap.
@@ -633,6 +620,12 @@ class TableTool extends Table {
         this.colWidths = Array.isArray(widths) && widths.every(width => Number(width) > 0)
             ? widths.map(Number)
             : null;
+        // Una tabla nueva empieza con encabezado.
+        if (!options.data || !options.data.content) {
+            this.data.withHeadings = true;
+        }
+        // Fila de encabezado quitada, para recuperarla con «Añadir encabezado»; no se guarda.
+        this.removedHeading = null;
     }
 
     render() {
@@ -642,12 +635,26 @@ class TableTool extends Table {
             this.colWidths = null;
         }
 
+        // Con anchos ajustados, la columna nueva toma la mitad de la que tiene a su izquierda y las
+        // demás no cambian; si esa quedaría por debajo del mínimo, la mitad sale de la más ancha.
         const addColumn = table.addColumn.bind(table);
-        table.addColumn = (...args) => {
+        table.addColumn = (columnIndex = -1, setFocus = false) => {
             const count = table.numberOfColumns;
-            addColumn(...args);
+            addColumn(columnIndex, setFocus);
             if (table.numberOfColumns !== count) {
-                this.colWidths = null;
+                const position = columnIndex > 0 && columnIndex <= count ? columnIndex - 1 : count;
+                if (this.removedHeading) {
+                    this.removedHeading.insertBefore(table.createCell(), this.removedHeading.children[position] || null);
+                }
+                if (this.colWidths) {
+                    let source = Math.max(position - 1, 0);
+                    if (this.colWidths[source] / 2 < TABLE_COLUMN_MIN) {
+                        source = this.colWidths.indexOf(Math.max(...this.colWidths));
+                    }
+                    const half = this.colWidths[source] / 2;
+                    this.colWidths[source] = half;
+                    this.colWidths.splice(position, 0, half);
+                }
                 this.updateColumnWidths();
             }
         };
@@ -661,7 +668,21 @@ class TableTool extends Table {
                 this.colWidths.splice(index - 1, 1);
             }
             deleteColumn(index);
+            if (this.removedHeading) {
+                this.removedHeading.children[index - 1].remove();
+            }
             this.updateColumnWidths();
+        };
+
+        // Eliminar la fila de encabezado equivale a «Quitar encabezado»: la librería convertiría
+        // en encabezado la primera fila de datos.
+        const deleteRow = table.deleteRow.bind(table);
+        table.deleteRow = index => {
+            if (index === 1 && table.tunes.withHeadings) {
+                this.removeHeading();
+            } else {
+                deleteRow(index);
+            }
         };
 
         // El icono de columna de la librería se coloca suponiendo columnas iguales y una tabla
@@ -677,7 +698,19 @@ class TableTool extends Table {
             }
         };
 
+        // La librería descarta al guardar las filas vacías; aquí se conservan todas.
+        table.getData = () => Array.from(table.table.children, row =>
+            Array.from(row.querySelectorAll(".tc-cell"), cell => cell.innerHTML));
+
         if (!this.readOnly) {
+            this.setupGrip(table.toolboxColumn, "column", TABLE_COLUMN_GRIP_ICON);
+            this.setupGrip(table.toolboxRow, "row", TABLE_ROW_GRIP_ICON);
+            [["column", "Añadir columna"], ["row", "Añadir fila"]].forEach(([axis, title]) => {
+                const button = table.getWrapper().querySelector(`.tc-add-${axis}`);
+                button.innerHTML = TABLE_ADD_BUTTON_ICON;
+                button.title = title;
+            });
+
             this.resizers = document.createElement("div");
             this.resizers.className = "tc-col-resizers";
             table.getWrapper().appendChild(this.resizers);
@@ -687,7 +720,15 @@ class TableTool extends Table {
     }
 
     renderSettings() {
-        const settings = super.renderSettings();
+        // Las dos primeras opciones de la librería (With/Without headings) se sustituyen por una.
+        const settings = super.renderSettings().slice(2);
+        const withHeadings = this.data.withHeadings;
+        settings.unshift({
+            icon: withHeadings ? TABLE_NO_HEADING_ICON : TABLE_HEADING_ICON,
+            title: withHeadings ? "Quitar encabezado" : "Añadir encabezado",
+            closeOnActivate: true,
+            onActivate: () => withHeadings ? this.removeHeading() : this.addHeading()
+        });
         settings.push({
             icon: '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11zM6.2 3.5v9M9.8 3.5v9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
             title: "Igualar columnas",
@@ -706,8 +747,39 @@ class TableTool extends Table {
         return settings.filter(item => !stretchLabels.includes(item.label));
     }
 
+    removeHeading() {
+        const table = this.table;
+        table.hideToolboxes();
+        if (table.numberOfRows === 1) {
+            table.addRow();
+        }
+        this.removedHeading = table.getRow(1);
+        this.removedHeading.remove();
+        this.setWithHeadings(false);
+    }
+
+    // Recupera la fila quitada o añade una vacía; nunca convierte en encabezado una de datos.
+    addHeading() {
+        const table = this.table;
+        table.hideToolboxes();
+        if (this.removedHeading) {
+            table.table.prepend(this.removedHeading);
+            this.removedHeading = null;
+        } else {
+            table.addRow(1, true);
+        }
+        this.setWithHeadings(true);
+    }
+
+    setWithHeadings(withHeadings) {
+        this.data.withHeadings = withHeadings;
+        this.table.setHeadingsSetting(withHeadings);
+        this.block.dispatchChange();
+    }
+
     onPaste(event) {
         this.colWidths = null;
+        this.removedHeading = null;
         super.onPaste(event);
     }
 
@@ -762,6 +834,171 @@ class TableTool extends Table {
             handle.addEventListener("pointerdown", event => this.startResize(event, index - 1));
             this.resizers.appendChild(handle);
         }
+    }
+
+    // Cuadro del borde superior (columna) o izquierdo (fila): un clic abre el menú de la
+    // librería y al arrastrarlo se mueve la columna o la fila.
+    setupGrip(toolbox, axis, icon) {
+        const grip = toolbox.element.querySelector(".tc-toolbox__toggler");
+        grip.innerHTML = icon;
+        grip.title = "Arrastra para mover; clic para ver opciones";
+        grip.addEventListener("pointerdown", event => this.startMove(event, axis));
+
+        // Una sola opción para añadir (a la derecha o debajo), porque después se puede arrastrar:
+        // se oculta la primera de la librería, que añade a la izquierda o encima.
+        const { items, itemEls } = toolbox.popover;
+        items[0].hideIf = () => true;
+        itemEls[1].querySelector(".tc-popover__item-icon").innerHTML = TABLE_ADD_ICON;
+    }
+
+    // Las posiciones van desde 1, como en la librería. `slot` es el hueco de destino: el que
+    // queda delante de la columna o fila `slot`, o el final si es mayor que el total.
+    startMove(event, axis) {
+        if (event.button !== 0) {
+            return;
+        }
+        event.preventDefault();
+
+        const table = this.table;
+        const isColumn = axis === "column";
+        const from = isColumn
+            ? table.selectedColumn || table.hoveredColumn
+            : table.selectedRow || table.hoveredRow;
+        const firstSlot = !isColumn && table.tunes.withHeadings ? 2 : 1;
+        const grip = event.currentTarget;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        let line = null;
+        let to = from;
+        let dragged = false;
+        let cancelled = false;
+
+        const updateTarget = moveEvent => {
+            const tableRect = table.table.getBoundingClientRect();
+            const items = isColumn ? table.getRow(1).children : table.table.children;
+            const edges = Array.from(items, item => {
+                const rect = item.getBoundingClientRect();
+                return isColumn ? [rect.left, rect.right] : [rect.top, rect.bottom];
+            });
+            const pointer = isColumn ? moveEvent.clientX : moveEvent.clientY;
+            const found = edges.findIndex(([start, end]) => pointer < (start + end) / 2);
+            const slot = Math.max(firstSlot, found < 0 ? edges.length + 1 : found + 1);
+            const position = slot <= edges.length ? edges[slot - 1][0] : edges[edges.length - 1][1];
+            to = slot > from ? slot - 1 : slot;
+            line.style.left = `${isColumn ? position : tableRect.left}px`;
+            line.style.top = `${isColumn ? tableRect.top : position}px`;
+            line.style[isColumn ? "height" : "width"] = `${isColumn ? tableRect.height : tableRect.width}px`;
+        };
+
+        const move = moveEvent => {
+            if (cancelled || from < firstSlot) {
+                return;
+            }
+            if (!line) {
+                if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < BLOCK_DRAG_THRESHOLD) {
+                    return;
+                }
+                dragged = true;
+                table.hideToolboxes();
+                if (isColumn) {
+                    table.selectColumn(from);
+                } else {
+                    table.selectRow(from);
+                }
+                line = document.createElement("div");
+                line.className = `block-drop-line${isColumn ? " block-drop-line--column" : ""}`;
+                document.body.append(line);
+                document.body.classList.add("is-block-dragging");
+            }
+            updateTarget(moveEvent);
+        };
+
+        const clear = () => {
+            if (line) {
+                line.remove();
+                line = null;
+                document.body.classList.remove("is-block-dragging");
+                table.unselectColumn();
+                table.unselectRow();
+            }
+        };
+
+        // Tras cancelar se sigue escuchando hasta soltar el botón, para anular también ese clic.
+        const cancel = () => {
+            cancelled = true;
+            clear();
+        };
+
+        const cancelWithEscape = keyEvent => {
+            if (keyEvent.key === "Escape" && line) {
+                keyEvent.preventDefault();
+                keyEvent.stopPropagation();
+                cancel();
+            }
+        };
+
+        const stop = stopEvent => {
+            grip.removeEventListener("pointermove", move);
+            grip.removeEventListener("pointerup", stop);
+            grip.removeEventListener("pointercancel", stop);
+            document.removeEventListener("keydown", cancelWithEscape, true);
+            window.removeEventListener("blur", cancel);
+            clear();
+            if (!dragged) {
+                return;
+            }
+            // El clic que sigue a un arrastre no debe abrir el menú.
+            const ignoreClick = clickEvent => {
+                clickEvent.preventDefault();
+                clickEvent.stopPropagation();
+            };
+            window.addEventListener("click", ignoreClick, true);
+            setTimeout(() => window.removeEventListener("click", ignoreClick, true));
+
+            if (stopEvent.type === "pointerup" && !cancelled && to !== from) {
+                if (isColumn) {
+                    this.moveColumn(from, to);
+                } else {
+                    this.moveRow(from, to);
+                }
+            }
+        };
+
+        grip.setPointerCapture(event.pointerId);
+        grip.addEventListener("pointermove", move);
+        grip.addEventListener("pointerup", stop);
+        grip.addEventListener("pointercancel", stop);
+        document.addEventListener("keydown", cancelWithEscape, true);
+        window.addEventListener("blur", cancel);
+    }
+
+    moveColumn(from, to) {
+        const table = this.table;
+        Array.from(table.table.children).forEach(row => this.moveChild(row, from, to));
+        if (this.removedHeading) {
+            this.moveChild(this.removedHeading, from, to);
+        }
+        if (this.colWidths) {
+            this.colWidths.splice(to - 1, 0, ...this.colWidths.splice(from - 1, 1));
+        }
+        this.updateColumnWidths();
+        table.hoveredColumn = to;
+        table.updateToolboxesPosition();
+        this.block.dispatchChange();
+    }
+
+    moveRow(from, to) {
+        const table = this.table;
+        this.moveChild(table.table, from, to);
+        table.hoveredRow = to;
+        table.updateToolboxesPosition();
+        this.block.dispatchChange();
+    }
+
+    moveChild(parent, from, to) {
+        const child = parent.children[from - 1];
+        const target = parent.children[to - 1];
+        parent.insertBefore(child, to > from ? target.nextSibling : target);
     }
 
     // Arrastra el borde derecho de la columna `index`: solo cambian esa columna y la siguiente,
@@ -1500,6 +1737,18 @@ const editor = new EditorJS({
         clone: CloneTune
     },
     tunes: ["clone"],
+    i18n: {
+        messages: {
+            tools: {
+                table: {
+                    "Add column to right": "Añadir columna",
+                    "Delete column": "Eliminar columna",
+                    "Add row below": "Añadir fila",
+                    "Delete row": "Eliminar fila"
+                }
+            }
+        }
+    },
     data: { blocks: initialDocument.blocks },
     onChange() {
         schedulePagination();
@@ -1728,8 +1977,66 @@ function enableBlockDrag() {
     }, true);
 }
 
+// Los botones + y ⠿ se alinean con lo primero que se ve del bloque, sin contar márgenes ni
+// rellenos: la línea superior de las cajas o la parte alta de las mayúsculas del texto.
+// Editor.js 2.30.8 escribe `top` en .ce-toolbar según el primer campo del bloque; aquí se corrige
+// en cuanto cambia, antes de que se pinte.
+const TOOLBAR_BOX_SELECTOR = ".tc-table, .datos-grid, .firma-date, .firma-grid";
+const TOOLBAR_TEXT_SELECTOR = ".ce-paragraph, .ce-header, .cdx-list__item, .cdx-list-headings__heading";
+const TOOLBAR_ICON_OFFSET = 7; // Del borde del botón al dibujo del icono.
+const TEXT_CAP_OFFSET = 0.37; // Del centro de la línea a lo alto de las mayúsculas (em, Roboto Condensed).
+
+function alignBlockToolbar() {
+    const holder = document.getElementById("editor");
+    const toolbar = holder.querySelector(".ce-toolbar");
+    if (!toolbar) {
+        // Editor.js puede crear la barra algo después de isReady, cuando el navegador está libre.
+        new MutationObserver((records, waiting) => {
+            if (holder.querySelector(".ce-toolbar")) {
+                waiting.disconnect();
+                alignBlockToolbar();
+            }
+        }).observe(holder, { childList: true, subtree: true });
+        return;
+    }
+    const plusButton = toolbar.querySelector(".ce-toolbar__plus");
+
+    const visibleTop = block => {
+        const box = block.querySelector(TOOLBAR_BOX_SELECTOR);
+        if (box) {
+            return box.getBoundingClientRect().top;
+        }
+        const text = block.querySelector(TOOLBAR_TEXT_SELECTOR);
+        if (!text) {
+            return null;
+        }
+        const style = getComputedStyle(text);
+        return text.getBoundingClientRect().top + parseFloat(style.paddingTop) +
+            parseFloat(style.lineHeight) / 2 - TEXT_CAP_OFFSET * parseFloat(style.fontSize);
+    };
+
+    const observer = new MutationObserver(() => {
+        const top = parseFloat(toolbar.style.top);
+        // En la vista móvil Editor.js pone la barra debajo del bloque.
+        if (Number.isNaN(top) || window.innerWidth <= 650) {
+            return;
+        }
+        const center = top + plusButton.offsetHeight / 2;
+        const block = Array.from(holder.querySelectorAll(".ce-block"))
+            .filter(item => item.offsetTop <= center).pop();
+        const target = block ? visibleTop(block) : null;
+        if (target !== null) {
+            const offset = target - block.getBoundingClientRect().top - TOOLBAR_ICON_OFFSET;
+            toolbar.style.top = `${Math.round(block.offsetTop + offset)}px`;
+            observer.takeRecords();
+        }
+    });
+    observer.observe(toolbar, { attributes: true, attributeFilter: ["style"] });
+}
+
 editor.isReady.then(() => {
     enableBlockDrag();
+    alignBlockToolbar();
     undo = new Undo({
         editor,
         maxLength: 100,

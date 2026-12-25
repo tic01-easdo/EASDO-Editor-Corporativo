@@ -25,6 +25,13 @@
 
     --shadow: 0 14px 45px rgb(32 42 54 / 7%), 0 2px 8px rgb(32 42 54 / 4%);
     --font-ui: "Geist Mono", monospace;
+
+    /*--MENÚS EMERGENTES. --popover-item-height es la distancia entre una opción y la siguiente--*/
+    --popover-item-height: 22px;
+    --popover-text-size: 8px;
+    --popover-icon-size: 16px;
+    --popover-icon-stroke: 1px;
+
     font-family: "Roboto Condensed", Arial, sans-serif;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -744,17 +751,58 @@ input:focus-visible {
 .datos-cell-width,
 .datos-cell-delete {
     font-family: var(--font-ui);
-    font-size: 10px;
-    font-weight: 400;
+    font-size: var(--popover-text-size);
+    font-weight: 300;
     letter-spacing: .02em;
     text-transform: uppercase;
 }
 
-/* @editorjs/table deja sus iconos a 24px; Editor.js 2.30.8 reduce los suyos a 20px, y con
-   el mismo viewBox el trazo se vería más grueso. */
-.tc-popover .tc-popover__item-icon svg {
-    width: 20px;
-    height: 20px;
+/* Opciones de los menús: altura de fila e iconos. En la vista móvil se conservan los tamaños de
+   Editor.js, pensados para el dedo. No afecta a la barra de formato (.ce-popover--inline). */
+@media (min-width: 651px) {
+    .ce-popover:not(.ce-popover--inline) > .ce-popover__container > .ce-popover__items > .ce-popover-item,
+    .tc-popover .tc-popover__item,
+    .tc-popover .tc-popover__item:not(:last-of-type),
+    .document-title-weight-popover .ce-popover__item {
+        box-sizing: border-box;
+        height: var(--popover-item-height);
+        min-height: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .ce-popover:not(.ce-popover--inline) > .ce-popover__container .ce-popover-item__icon,
+    .tc-popover .tc-popover__item-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .ce-popover:not(.ce-popover--inline) > .ce-popover__container .ce-popover-item__icon svg,
+    .tc-popover .tc-popover__item-icon svg {
+        width: var(--popover-icon-size);
+        height: var(--popover-icon-size);
+    }
+
+    /* Los iconos propios (viewBox de 16 o 20) llenan más su caja que los de Editor.js (de 24). */
+    .ce-popover:not(.ce-popover--inline) > .ce-popover__container .ce-popover-item__icon svg:not([viewBox="0 0 24 24"]) {
+        width: calc(var(--popover-icon-size) * .85);
+        height: calc(var(--popover-icon-size) * .85);
+    }
+
+    /* Mismo grosor de trazo en todos, sea cual sea su viewBox. */
+    .ce-popover:not(.ce-popover--inline) > .ce-popover__container .ce-popover-item__icon svg *,
+    .tc-popover .tc-popover__item-icon svg * {
+        stroke-width: var(--popover-icon-stroke);
+        vector-effect: non-scaling-stroke;
+    }
+}
+
+/* Sin el recuadro que la librería pone a los iconos, como en los menús de Editor.js. */
+.tc-popover .tc-popover__item .tc-popover__item-icon {
+    margin-right: 4px;
+    border: 0;
+    background: none;
 }
 
 /* La librería también amplía la X al confirmar (`scale(1.2)`); se conserva solo el giro. */
@@ -795,6 +843,14 @@ body.is-block-dragging * {
     pointer-events: none;
 }
 
+/* Destino al mover una columna de una tabla. */
+.block-drop-line--column {
+    width: 2px;
+    height: auto;
+    margin-top: 0;
+    margin-left: -1px;
+}
+
 .editor-content .codex-editor {
     /* Editor.js le pone z-index 1 y, con varias páginas, tapaba el pie de la primera. */
     z-index: auto;
@@ -819,9 +875,31 @@ body.is-block-dragging * {
     max-width: none;
 }
 
+/* + y ⠿ van juntos y dejan libre el espacio junto al bloque para el cuadro de fila de las
+   tablas (.tc-toolbox--row). Su altura la ajusta alignBlockToolbar() en editor.js. */
 .editor-content .ce-toolbar__actions {
-    left: -63px !important;
+    left: -64px !important;
     right: auto !important;
+    padding-right: 0;
+}
+
+@media (min-width: 651px) {
+    .editor-content .ce-toolbar__plus,
+    .editor-content .ce-toolbar__settings-btn {
+        flex: none;
+        width: 20px;
+        margin: 0;
+        padding: 0;
+    }
+
+    .editor-content .ce-toolbar__settings-btn {
+        width: 18px;
+    }
+
+    .editor-content .ce-toolbar__plus svg,
+    .editor-content .ce-toolbar__settings-btn svg {
+        flex: none;
+    }
 }
 
 .editor-content .ce-paragraph {
@@ -1026,6 +1104,131 @@ body.is-block-dragging * {
    y bajo .tc-col-resizers (3). */
 .editor-content .tc-toolbox {
     z-index: 4;
+}
+
+/* Botones + para añadir columna y fila al final. Solo responde el botón (con 6px de margen de
+   clic), no toda la franja; la de abajo conserva su alto. */
+.editor-content .tc-add-column,
+.editor-content .tc-add-row {
+    display: block;
+    justify-items: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #7b7e89;
+    pointer-events: none;
+}
+
+.editor-content .tc-add-row--disabled {
+    display: none;
+}
+
+.editor-content .tc-add-row::before {
+    content: none;
+}
+
+.editor-content .tc-add-column svg,
+.editor-content .tc-add-row svg {
+    position: static;
+    box-sizing: content-box;
+    display: block;
+    padding: 6px;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+
+/* Solo se ven con el ratón sobre la tabla, como los cuadros para mover. */
+.editor-content .tc-wrap:hover .tc-add-column svg,
+.editor-content .tc-wrap:hover .tc-add-row svg {
+    opacity: 1;
+}
+
+/* A 6px de la tabla y a la altura de su línea superior. */
+.editor-content .tc-add-column svg {
+    margin: -6px 0 0;
+}
+
+/* A 7px de la tabla (1px es el margen de la librería) y alineado con su borde izquierdo. */
+.editor-content .tc-add-row svg {
+    margin: 0 0 0 -6px;
+}
+
+.editor-content .tc-add-column:hover,
+.editor-content .tc-add-row:hover {
+    background: none;
+    color: var(--navy);
+}
+
+/* Cuadros para mover la columna o la fila y abrir su menú (setupGrip() en editor.js). Se centran
+   con márgenes y sin will-change: con transform caerían entre píxeles y se verían borrosos. */
+.editor-content .tc-toolbox {
+    transform: none;
+    will-change: auto;
+}
+
+.editor-content .tc-toolbox--column {
+    top: -3px;
+    margin-left: -6px;
+}
+
+/* Por fuera del borde: la tabla no tiene línea lateral y el texto empieza a 4px. */
+.editor-content .tc-toolbox--row {
+    left: -9px;
+    margin-top: -6px;
+}
+
+.editor-content .tc-toolbox__toggler {
+    position: relative;
+    box-sizing: border-box;
+    width: 11px;
+    height: 7px;
+    color: #5f6570;
+    background: #fff;
+    border: 1px solid #9aa1aa;
+    border-radius: 3px;
+    will-change: auto;
+    cursor: grab;
+    touch-action: none;
+}
+
+.editor-content .tc-toolbox--row .tc-toolbox__toggler {
+    width: 7px;
+    height: 11px;
+}
+
+/* Zona de clic algo mayor que el cuadro, sobre todo hacia fuera de la tabla. */
+.editor-content .tc-toolbox__toggler::before {
+    position: absolute;
+    inset: -6px -5px -2px;
+    content: "";
+}
+
+.editor-content .tc-toolbox--row .tc-toolbox__toggler::before {
+    inset: -4px -2px -4px -5px;
+}
+
+.editor-content .tc-toolbox__toggler svg {
+    flex: none;
+    fill: none;
+}
+
+.editor-content .tc-toolbox__toggler:hover,
+.editor-content .tc-toolbox__toggler:has(+ .tc-popover--opened) {
+    color: var(--navy);
+    border-color: var(--navy);
+}
+
+.editor-content .tc-toolbox .tc-popover {
+    top: 0;
+    left: calc(100% + 4px);
+}
+
+.editor-content .tc-toolbox--column .tc-popover {
+    top: calc(100% + 4px);
+    left: 0;
 }
 
 /* Capa sobre la tabla (primera celda de la cuadrícula de .tc-wrap) con los bordes arrastrables. */
@@ -1262,6 +1465,12 @@ body.is-block-dragging * {
 .editor-content .tc-cell {
     background: #fff;
     font-size: 11pt;
+}
+
+/* Columna o fila seleccionada, con su menú abierto o mientras se arrastra. */
+.editor-content .tc-table .tc-row .tc-cell.tc-cell--selected,
+.editor-content .tc-table .tc-row.tc-row--selected .tc-cell {
+    background: #e4ebf2;
 }
 
 .datos-cell-header:empty::before,
@@ -1662,6 +1871,8 @@ kbd {
     .ce-inline-toolbar,
     .tc-toolbox,
     .tc-popover,
+    .tc-add-column,
+    .tc-add-row,
     .tc-col-resizers {
         display: none !important;
     }
