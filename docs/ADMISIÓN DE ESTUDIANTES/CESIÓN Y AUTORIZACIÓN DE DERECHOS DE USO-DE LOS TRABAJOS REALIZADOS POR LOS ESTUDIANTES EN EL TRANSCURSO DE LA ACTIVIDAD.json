@@ -4,7 +4,7 @@
   "title": "CESIÓN Y AUTORIZACIÓN DE DERECHOS DE USO\nDE LOS TRABAJOS REALIZADOS POR LOS ESTUDIANTES EN EL TRANSCURSO DE LA ACTIVIDAD",
   "titleMarkup": "CESIÓN Y AUTORIZACIÓN DE DERECHOS DE USO<br><span data-font-weight=\"300\">DE LOS TRABAJOS REALIZADOS POR LOS ESTUDIANTES EN EL TRANSCURSO DE LA ACTIVIDAD</span>",
   "documentHeading": "ESCUELA DE ARTE Y SUPERIOR DE DISEÑO DE ORIHUELA",
-  "footerText": "AUTORIZACIÓN_SAIC-P2-01-ANEXO 13_V1-02-02-26",
+  "footerText": "SAIC-P2-01_ANEXO 11_V4_20-06-2024 CESIÓN Y AUTORIZACIÓN DERECHOS DE USO DE LOS TRABAJOS REALIZADOS POR LOS ESTUDIANTES",
   "blocks": [
     {
       "id": "20w_55vo4t",
@@ -94,16 +94,12 @@
       }
     },
     {
-      "id": "tGAeESGCr0",
+      "id": "kea4ThJvYP",
       "type": "signature",
       "data": {
         "signatures": [
           {
-            "label": "INTERESADO / INTERESSAT",
-            "name": "NOMBRE, APELLIDOS / NOM, COGNOMS"
-          },
-          {
-            "label": "REPRESENTANTE / REPRESENTANT",
+            "label": "ALUMNO O ALUMNA / ALUMNE O ALUMNA",
             "name": "NOMBRE, APELLIDOS / NOM, COGNOMS"
           }
         ],
@@ -111,5 +107,5 @@
       }
     }
   ],
-  "updatedAt": "2026-12-25T20:40:11.459Z"
+  "updatedAt": "2026-12-25T21:00:29.179Z"
 }
