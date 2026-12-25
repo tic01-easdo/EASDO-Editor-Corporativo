@@ -843,7 +843,7 @@ body.is-block-dragging * {
     pointer-events: none;
 }
 
-/* Destino al mover una columna de una tabla. */
+/* Destino al mover una columna de una tabla o una celda de datos. */
 .block-drop-line--column {
     width: 2px;
     height: auto;
@@ -1162,7 +1162,8 @@ body.is-block-dragging * {
     color: var(--navy);
 }
 
-/* Cuadros para mover la columna o la fila y abrir su menú (setupGrip() en editor.js). Se centran
+/* Cuadros para mover la columna o la fila de una tabla (setupGrip() en editor.js) o la celda de
+   `datos` (.datos-cell-menu-toggle) y abrir su menú. Se centran
    con márgenes y sin will-change: con transform caerían entre píxeles y se verían borrosos. */
 .editor-content .tc-toolbox {
     transform: none;
@@ -1180,7 +1181,8 @@ body.is-block-dragging * {
     margin-top: -6px;
 }
 
-.editor-content .tc-toolbox__toggler {
+.editor-content .tc-toolbox__toggler,
+.datos-cell-menu-toggle {
     position: relative;
     box-sizing: border-box;
     width: 11px;
@@ -1200,7 +1202,8 @@ body.is-block-dragging * {
 }
 
 /* Zona de clic algo mayor que el cuadro, sobre todo hacia fuera de la tabla. */
-.editor-content .tc-toolbox__toggler::before {
+.editor-content .tc-toolbox__toggler::before,
+.datos-cell-menu-toggle::before {
     position: absolute;
     inset: -6px -5px -2px;
     content: "";
@@ -1210,11 +1213,14 @@ body.is-block-dragging * {
     inset: -4px -2px -4px -5px;
 }
 
-.editor-content .tc-toolbox__toggler svg {
+.editor-content .tc-toolbox__toggler svg,
+.datos-cell-menu-toggle svg {
     flex: none;
     fill: none;
 }
 
+.datos-cell-menu-toggle:hover,
+.datos-cell-menu-toggle[aria-expanded="true"],
 .editor-content .tc-toolbox__toggler:hover,
 .editor-content .tc-toolbox__toggler:has(+ .tc-popover--opened) {
     color: var(--navy);
@@ -1284,10 +1290,36 @@ body.is-block-dragging * {
 }
 
 .datos-block {
+    position: relative;
     margin: 0 0 10px;
     font-family: "Roboto Condensed", "Segoe UI", Arial, sans-serif;
     font-weight: 300;
     line-height: 1.4;
+}
+
+/* Botón + para crear una celda: igual que el de añadir columna de las tablas, a 6px del bloque
+   y a la altura de su línea superior. Solo se ve con el ratón o el foco en el bloque. */
+.datos-add-cell {
+    position: absolute;
+    top: -6px;
+    left: 100%;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: #7b7e89;
+    line-height: 0;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+
+.datos-block:hover .datos-add-cell,
+.datos-block:focus-within .datos-add-cell {
+    opacity: 1;
+}
+
+.datos-add-cell:hover {
+    color: var(--navy);
 }
 
 .datos-grid {
@@ -1311,26 +1343,34 @@ body.is-block-dragging * {
     border-left: none;
 }
 
-.datos-cell-controls {
+/* Línea inferior de la fila: coincide con el borde de sus celdas y lo prolonga si la fila
+   siguiente es más larga (--row-line, de updateRowStarts() en editor.js). */
+.datos-cell.is-row-start::after {
     position: absolute;
-    top: 10px;
-    right: 0;
-    z-index: 5;
+    bottom: -1px;
+    left: 0;
+    width: var(--row-line, 100%);
+    height: 1px;
+    background: #000;
+    content: "";
+    pointer-events: none;
 }
 
+/* Cuadro centrado sobre la línea superior, como el de las columnas de las tablas. */
+.datos-cell-controls {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    z-index: 5;
+    margin-left: -6px;
+}
+
+/* El aspecto lo comparte con .tc-toolbox__toggler. */
 .datos-cell-menu-toggle {
     display: flex;
-    width: 30px;
-    height: 30px;
-    box-sizing: border-box;
-    flex: 0 0 30px;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 0;
-    background: transparent;
-    color: #7b7e89;
-    cursor: pointer;
     opacity: 0;
     pointer-events: none;
 }
@@ -1342,31 +1382,26 @@ body.is-block-dragging * {
     pointer-events: auto;
 }
 
-.datos-cell-menu-toggle:hover,
-.datos-cell-menu-toggle[aria-expanded="true"] {
-    color: #1d202b;
-}
-
-.datos-cell-menu-toggle svg {
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-}
-
 /* Menú de las celdas de `datos`: colores de las variables de `.ce-popover` de Editor.js 2.30.8
    para que se vea igual que los demás popovers. Revisar al actualizar Editor.js. */
 .datos-cell-menu {
     position: absolute;
-    top: 25px;
-    right: 0;
+    top: calc(100% + 4px);
+    left: 0;
     z-index: 10;
-    width: 176px;
+    box-sizing: border-box;
+    width: 202px;
     padding: 9px;
     border: 1px solid #eff0f1;
     border-radius: 6px;
     background: #fff;
     box-shadow: 0 3px 15px -3px rgb(13 20 33 / 10%);
     will-change: opacity, transform;
+}
+
+.datos-cell-menu--left {
+    right: 0;
+    left: auto;
 }
 
 .datos-cell-menu[hidden] {
@@ -1379,7 +1414,7 @@ body.is-block-dragging * {
 
 .datos-cell-widths {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     gap: 4px;
 }
 
@@ -1467,7 +1502,9 @@ body.is-block-dragging * {
     font-size: 11pt;
 }
 
-/* Columna o fila seleccionada, con su menú abierto o mientras se arrastra. */
+/* Columna o fila seleccionada, con su menú abierto o mientras se arrastra, y celda de datos arrastrada. */
+.datos-cell.is-dragged .datos-cell-header,
+.datos-cell.is-dragged .datos-cell-content,
 .editor-content .tc-table .tc-row .tc-cell.tc-cell--selected,
 .editor-content .tc-table .tc-row.tc-row--selected .tc-cell {
     background: #e4ebf2;
@@ -1486,6 +1523,7 @@ body.is-block-dragging * {
 .datos-cell-header:focus,
 .datos-cell-content:focus,
 .datos-cell-menu-toggle:focus-visible,
+.datos-add-cell:focus-visible,
 .datos-cell-width:focus-visible,
 .datos-cell-delete:focus {
     outline: 2px solid #8ba7c3;
@@ -1877,7 +1915,8 @@ kbd {
         display: none !important;
     }
 
-    .datos-cell-controls {
+    .datos-cell-controls,
+    .datos-add-cell {
         display: none !important;
     }
 

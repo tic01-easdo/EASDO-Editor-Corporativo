@@ -9,6 +9,7 @@ const DEFAULT_FOOTER_TEXT = "SAIC-PX-XX_ANEXO X_VX_10/06/2024 NOMBRE ACLARATORIO
 const SUPPORTED_BLOCKS = new Set(["paragraph", "header", "list", "table", "datos", "signature"]);
 const PAGE_HEIGHT_MM = 297;
 const PAGE_FOOTER_SPACE_MM = 6;
+const DATOS_COLUMNS = 7;
 const SIGNATURE_MAX = 3;
 const SIGNATURE_DEFAULT_LABEL = "FIRMADO / SIGNAT";
 
@@ -606,10 +607,100 @@ const TABLE_COLUMN_MIN = 5;
 const TABLE_COLUMN_GRIP_ICON = '<svg width="5" height="3" viewBox="0 0 5 3" shape-rendering="crispEdges"><path d="M.5 0v3M2.5 0v3M4.5 0v3" fill="none" stroke="currentColor"/></svg>';
 const TABLE_HEADING_ICON = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M2.5 2.5h11v3h-11z" fill="currentColor" stroke="currentColor"/><path d="M2.5 5.5h11v8h-11zM2.5 8.2h11M2.5 10.8h11M5.7 5.5v8" fill="none" stroke="currentColor"/></svg>';
 const TABLE_NO_HEADING_ICON = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M2.5 5.5h11v8h-11zM2.5 8.2h11M2.5 10.8h11M5.7 5.5v8" fill="none" stroke="currentColor"/></svg>';
-// Botones + de los bordes de la tabla: el mismo dibujo para añadir columna y añadir fila.
+// Botones +: el mismo dibujo para añadir columna y fila en las tablas y celda en `datos`.
 const TABLE_ADD_BUTTON_ICON = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="12" height="12" rx="1"/><path d="M6.5 3v7M3 6.5h7" shape-rendering="crispEdges"/></svg>';
 const TABLE_ADD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M12 7v10M7 12h10"/></svg>';
 const TABLE_ROW_GRIP_ICON = '<svg width="3" height="5" viewBox="0 0 3 5" shape-rendering="crispEdges"><path d="M0 .5h3M0 2.5h3M0 4.5h3" fill="none" stroke="currentColor"/></svg>';
+
+const GRIP_TITLE = "Arrastra para mover; clic para ver opciones";
+
+// Arrastre de los cuadros para mover columnas, filas (TableTool) y celdas (DatosTool), desde su
+// pointerdown. Un clic sin arrastrar no hace nada aquí: abre el menú del cuadro. `onStart` y
+// `onMove` reciben la línea que marca el destino; `onDrop` solo se llama si no se ha cancelado.
+function startGripDrag(event, { canDrag = () => true, onStart, onMove, onClear, onDrop }) {
+    if (event.button !== 0) {
+        return;
+    }
+    event.preventDefault();
+
+    const grip = event.currentTarget;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let line = null;
+    let dragged = false;
+    let cancelled = false;
+
+    const move = moveEvent => {
+        if (cancelled || !canDrag()) {
+            return;
+        }
+        if (!line) {
+            if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < BLOCK_DRAG_THRESHOLD) {
+                return;
+            }
+            dragged = true;
+            line = document.createElement("div");
+            line.className = "block-drop-line";
+            onStart(line);
+            document.body.append(line);
+            document.body.classList.add("is-block-dragging");
+        }
+        onMove(line, moveEvent);
+    };
+
+    const clear = () => {
+        if (line) {
+            line.remove();
+            line = null;
+            document.body.classList.remove("is-block-dragging");
+            onClear();
+        }
+    };
+
+    // Tras cancelar se sigue escuchando hasta soltar el botón, para anular también ese clic.
+    const cancel = () => {
+        cancelled = true;
+        clear();
+    };
+
+    const cancelWithEscape = keyEvent => {
+        if (keyEvent.key === "Escape" && line) {
+            keyEvent.preventDefault();
+            keyEvent.stopPropagation();
+            cancel();
+        }
+    };
+
+    const stop = stopEvent => {
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", stop);
+        grip.removeEventListener("pointercancel", stop);
+        document.removeEventListener("keydown", cancelWithEscape, true);
+        window.removeEventListener("blur", cancel);
+        clear();
+        if (!dragged) {
+            return;
+        }
+        // El clic que sigue a un arrastre no debe abrir el menú.
+        const ignoreClick = clickEvent => {
+            clickEvent.preventDefault();
+            clickEvent.stopPropagation();
+        };
+        window.addEventListener("click", ignoreClick, true);
+        setTimeout(() => window.removeEventListener("click", ignoreClick, true));
+
+        if (stopEvent.type === "pointerup" && !cancelled) {
+            onDrop();
+        }
+    };
+
+    grip.setPointerCapture(event.pointerId);
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", stop);
+    grip.addEventListener("pointercancel", stop);
+    document.addEventListener("keydown", cancelWithEscape, true);
+    window.addEventListener("blur", cancel);
+}
 
 // Anchos de columna en porcentaje (colWidths). Sin colWidths, las columnas se reparten por igual.
 // Los bordes se arrastran desde .tc-col-resizers, que se superpone a la tabla en .tc-wrap.
@@ -841,7 +932,7 @@ class TableTool extends Table {
     setupGrip(toolbox, axis, icon) {
         const grip = toolbox.element.querySelector(".tc-toolbox__toggler");
         grip.innerHTML = icon;
-        grip.title = "Arrastra para mover; clic para ver opciones";
+        grip.title = GRIP_TITLE;
         grip.addEventListener("pointerdown", event => this.startMove(event, axis));
 
         // Una sola opción para añadir (a la derecha o debajo), porque después se puede arrastrar:
@@ -854,122 +945,56 @@ class TableTool extends Table {
     // Las posiciones van desde 1, como en la librería. `slot` es el hueco de destino: el que
     // queda delante de la columna o fila `slot`, o el final si es mayor que el total.
     startMove(event, axis) {
-        if (event.button !== 0) {
-            return;
-        }
-        event.preventDefault();
-
         const table = this.table;
         const isColumn = axis === "column";
         const from = isColumn
             ? table.selectedColumn || table.hoveredColumn
             : table.selectedRow || table.hoveredRow;
         const firstSlot = !isColumn && table.tunes.withHeadings ? 2 : 1;
-        const grip = event.currentTarget;
-        const startX = event.clientX;
-        const startY = event.clientY;
-        let line = null;
         let to = from;
-        let dragged = false;
-        let cancelled = false;
 
-        const updateTarget = moveEvent => {
-            const tableRect = table.table.getBoundingClientRect();
-            const items = isColumn ? table.getRow(1).children : table.table.children;
-            const edges = Array.from(items, item => {
-                const rect = item.getBoundingClientRect();
-                return isColumn ? [rect.left, rect.right] : [rect.top, rect.bottom];
-            });
-            const pointer = isColumn ? moveEvent.clientX : moveEvent.clientY;
-            const found = edges.findIndex(([start, end]) => pointer < (start + end) / 2);
-            const slot = Math.max(firstSlot, found < 0 ? edges.length + 1 : found + 1);
-            const position = slot <= edges.length ? edges[slot - 1][0] : edges[edges.length - 1][1];
-            to = slot > from ? slot - 1 : slot;
-            line.style.left = `${isColumn ? position : tableRect.left}px`;
-            line.style.top = `${isColumn ? tableRect.top : position}px`;
-            line.style[isColumn ? "height" : "width"] = `${isColumn ? tableRect.height : tableRect.width}px`;
-        };
-
-        const move = moveEvent => {
-            if (cancelled || from < firstSlot) {
-                return;
-            }
-            if (!line) {
-                if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < BLOCK_DRAG_THRESHOLD) {
-                    return;
-                }
-                dragged = true;
+        startGripDrag(event, {
+            canDrag: () => from >= firstSlot,
+            onStart: line => {
                 table.hideToolboxes();
                 if (isColumn) {
                     table.selectColumn(from);
+                    line.classList.add("block-drop-line--column");
                 } else {
                     table.selectRow(from);
                 }
-                line = document.createElement("div");
-                line.className = `block-drop-line${isColumn ? " block-drop-line--column" : ""}`;
-                document.body.append(line);
-                document.body.classList.add("is-block-dragging");
-            }
-            updateTarget(moveEvent);
-        };
-
-        const clear = () => {
-            if (line) {
-                line.remove();
-                line = null;
-                document.body.classList.remove("is-block-dragging");
+            },
+            onMove: (line, moveEvent) => {
+                const tableRect = table.table.getBoundingClientRect();
+                const items = isColumn ? table.getRow(1).children : table.table.children;
+                const edges = Array.from(items, item => {
+                    const rect = item.getBoundingClientRect();
+                    return isColumn ? [rect.left, rect.right] : [rect.top, rect.bottom];
+                });
+                const pointer = isColumn ? moveEvent.clientX : moveEvent.clientY;
+                const found = edges.findIndex(([start, end]) => pointer < (start + end) / 2);
+                const slot = Math.max(firstSlot, found < 0 ? edges.length + 1 : found + 1);
+                const position = slot <= edges.length ? edges[slot - 1][0] : edges[edges.length - 1][1];
+                to = slot > from ? slot - 1 : slot;
+                line.style.left = `${isColumn ? position : tableRect.left}px`;
+                line.style.top = `${isColumn ? tableRect.top : position}px`;
+                line.style[isColumn ? "height" : "width"] = `${isColumn ? tableRect.height : tableRect.width}px`;
+            },
+            onClear: () => {
                 table.unselectColumn();
                 table.unselectRow();
-            }
-        };
-
-        // Tras cancelar se sigue escuchando hasta soltar el botón, para anular también ese clic.
-        const cancel = () => {
-            cancelled = true;
-            clear();
-        };
-
-        const cancelWithEscape = keyEvent => {
-            if (keyEvent.key === "Escape" && line) {
-                keyEvent.preventDefault();
-                keyEvent.stopPropagation();
-                cancel();
-            }
-        };
-
-        const stop = stopEvent => {
-            grip.removeEventListener("pointermove", move);
-            grip.removeEventListener("pointerup", stop);
-            grip.removeEventListener("pointercancel", stop);
-            document.removeEventListener("keydown", cancelWithEscape, true);
-            window.removeEventListener("blur", cancel);
-            clear();
-            if (!dragged) {
-                return;
-            }
-            // El clic que sigue a un arrastre no debe abrir el menú.
-            const ignoreClick = clickEvent => {
-                clickEvent.preventDefault();
-                clickEvent.stopPropagation();
-            };
-            window.addEventListener("click", ignoreClick, true);
-            setTimeout(() => window.removeEventListener("click", ignoreClick, true));
-
-            if (stopEvent.type === "pointerup" && !cancelled && to !== from) {
+            },
+            onDrop: () => {
+                if (to === from) {
+                    return;
+                }
                 if (isColumn) {
                     this.moveColumn(from, to);
                 } else {
                     this.moveRow(from, to);
                 }
             }
-        };
-
-        grip.setPointerCapture(event.pointerId);
-        grip.addEventListener("pointermove", move);
-        grip.addEventListener("pointerup", stop);
-        grip.addEventListener("pointercancel", stop);
-        document.addEventListener("keydown", cancelWithEscape, true);
-        window.addEventListener("blur", cancel);
+        });
     }
 
     moveColumn(from, to) {
@@ -1083,7 +1108,7 @@ class DatosTool {
                 return {
                     header: typeof value.header === "string" ? value.header : "",
                     content: typeof value.content === "string" ? value.content : "",
-                    span: Math.min(6, Math.max(1, Math.floor(Number(value.span) || 1)))
+                    span: Math.min(DATOS_COLUMNS, Math.max(1, Math.floor(Number(value.span) || 1)))
                 };
             })
             : Array.from({ length: 7 }, () => ({ header: "", content: "", span: 1 }));
@@ -1116,7 +1141,15 @@ class DatosTool {
 
         this.cells.forEach(cell => this.appendCell(cell));
 
-        wrapper.append(grid);
+        const addButton = document.createElement("button");
+        addButton.className = "datos-add-cell";
+        addButton.type = "button";
+        addButton.title = "Crear celda";
+        addButton.setAttribute("aria-label", "Crear celda");
+        addButton.innerHTML = TABLE_ADD_BUTTON_ICON;
+        addButton.addEventListener("click", () => this.addCell());
+
+        wrapper.append(grid, addButton);
         return wrapper;
     }
 
@@ -1125,10 +1158,7 @@ class DatosTool {
             icon: '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M8 4v8M4 8h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
             title: "Crear celda",
             closeOnActivate: true,
-            onActivate: () => {
-                this.addCell();
-                this.block.dispatchChange();
-            }
+            onActivate: () => this.addCell()
         }];
     }
 
@@ -1137,6 +1167,7 @@ class DatosTool {
         this.cells.push(cell);
         this.appendCell(cell);
         this.grid.lastElementChild.querySelector(".datos-cell-header").focus();
+        this.block.dispatchChange();
     }
 
     appendCell(cell) {
@@ -1153,7 +1184,9 @@ class DatosTool {
         toggle.setAttribute("aria-label", `Opciones de la celda ${cellNumber}`);
         toggle.setAttribute("aria-haspopup", "true");
         toggle.setAttribute("aria-expanded", "false");
-        toggle.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-width="2.6" d="M9.41 9.66H9.4"></path><path stroke="currentColor" stroke-linecap="round" stroke-width="2.6" d="M14.6 9.66H14.59"></path><path stroke="currentColor" stroke-linecap="round" stroke-width="2.6" d="M9.31 14.36H9.3"></path><path stroke="currentColor" stroke-linecap="round" stroke-width="2.6" d="M14.6 14.36H14.59"></path></svg>';
+        toggle.title = GRIP_TITLE;
+        toggle.innerHTML = TABLE_COLUMN_GRIP_ICON;
+        toggle.addEventListener("pointerdown", event => this.startMove(event, field));
 
         const menu = document.createElement("div");
         menu.className = "datos-cell-menu";
@@ -1163,7 +1196,7 @@ class DatosTool {
 
         const widths = document.createElement("div");
         widths.className = "datos-cell-widths";
-        for (let span = 1; span <= 6; span += 1) {
+        for (let span = 1; span <= DATOS_COLUMNS; span += 1) {
             const option = document.createElement("button");
             option.className = "datos-cell-width";
             option.type = "button";
@@ -1174,6 +1207,7 @@ class DatosTool {
                 this.updateCellSize(field, cell);
                 this.closeMenu();
                 toggle.focus();
+                this.block.dispatchChange();
             });
             widths.append(option);
         }
@@ -1191,10 +1225,9 @@ class DatosTool {
             field.remove();
             this.updateRowStarts();
             this.updateCellLabels();
+            this.block.dispatchChange();
             if (nextField) {
                 nextField.querySelector(".datos-cell-menu-toggle").focus();
-            } else {
-                this.grid.closest(".ce-block").querySelector(".ce-toolbar__settings-btn").focus();
             }
         });
         menu.append(widths, deleteButton);
@@ -1207,6 +1240,9 @@ class DatosTool {
             this.closeMenu();
             menu.hidden = false;
             menu.classList.add("datos-cell-menu--opened");
+            // Se abre hacia la derecha del cuadro o, si no cabe en el bloque, hacia la izquierda.
+            const overflows = toggle.getBoundingClientRect().left + menu.offsetWidth > this.grid.getBoundingClientRect().right;
+            menu.classList.toggle("datos-cell-menu--left", overflows);
             toggle.setAttribute("aria-expanded", "true");
             this.activeMenu = { menu, toggle };
             document.addEventListener("pointerdown", this.handleOutsidePointer);
@@ -1271,35 +1307,76 @@ class DatosTool {
         this.updateRowStarts();
     }
 
+    // Celdas agrupadas por filas visibles, con su posición en pantalla.
+    visibleRows() {
+        const rows = [];
+        Array.from(this.grid.children).forEach((field, index) => {
+            const rect = field.getBoundingClientRect();
+            const row = rows[rows.length - 1];
+            if (row && Math.abs(rect.top - row[0].rect.top) <= 1) {
+                row.push({ field, index, rect });
+            } else {
+                rows.push([{ field, index, rect }]);
+            }
+        });
+        return rows;
+    }
+
     updateRowStarts() {
-        const positions = Array.from(this.grid.children, field => {
-            const { top, left } = field.getBoundingClientRect();
-            return { field, top, left };
+        const rows = this.visibleRows();
+        const rowSpans = rows.map(row => row.reduce((total, { field }) => total + Number(field.dataset.span), 0));
+        rows.forEach((row, rowIndex) => row.forEach(({ field }, position) => {
+            field.classList.toggle("is-row-start", position === 0);
+            // La línea inferior llega hasta donde acaba la más larga de esta fila y la siguiente;
+            // va en porcentaje del ancho de la primera celda, que es la que la dibuja.
+            const line = position === 0
+                ? `${Math.max(rowSpans[rowIndex], rowSpans[rowIndex + 1] || 0) / Number(field.dataset.span) * 100}%`
+                : "";
+            if (field.style.getPropertyValue("--row-line") !== line) {
+                field.style.setProperty("--row-line", line);
+            }
+        }));
+    }
+
+    // Arrastra la celda desde su cuadro a cualquier hueco del bloque, también de otra fila.
+    startMove(event, field) {
+        const from = Array.from(this.grid.children).indexOf(field);
+        let to = from;
+
+        startGripDrag(event, {
+            onStart: line => {
+                this.closeMenu();
+                field.classList.add("is-dragged");
+                line.classList.add("block-drop-line--column");
+            },
+            onMove: (line, { clientX, clientY }) => {
+                const rows = this.visibleRows();
+                const row = rows.find(cells => clientY < cells[0].rect.bottom) || rows[rows.length - 1];
+                const next = row.find(({ rect }) => clientX < (rect.left + rect.right) / 2);
+                const last = row[row.length - 1];
+                const slot = next ? next.index : last.index + 1;
+                to = slot > from ? slot - 1 : slot;
+                line.style.left = `${next ? next.rect.left : last.rect.right}px`;
+                line.style.top = `${last.rect.top}px`;
+                line.style.height = `${last.rect.height}px`;
+            },
+            onClear: () => field.classList.remove("is-dragged"),
+            onDrop: () => {
+                if (to !== from) {
+                    this.moveCell(from, to);
+                }
+            }
         });
+    }
 
-        positions.forEach(({ field }) => field.classList.remove("is-row-start"));
-
-        let rowTop = null;
-        let row = [];
-        const markRowStart = () => {
-            if (row.length) {
-                row.reduce((leftmost, position) =>
-                    position.left < leftmost.left ? position : leftmost
-                ).field.classList.add("is-row-start");
-            }
-        };
-
-        positions.forEach(position => {
-            if (row.length && Math.abs(position.top - rowTop) > 1) {
-                markRowStart();
-                row = [];
-            }
-            if (!row.length) {
-                rowTop = position.top;
-            }
-            row.push(position);
-        });
-        markRowStart();
+    moveCell(from, to) {
+        const field = this.grid.children[from];
+        const target = this.grid.children[to];
+        this.grid.insertBefore(field, to > from ? target.nextSibling : target);
+        this.cells.splice(to, 0, ...this.cells.splice(from, 1));
+        this.updateRowStarts();
+        this.updateCellLabels();
+        this.block.dispatchChange();
     }
 
     updateCellLabels() {
