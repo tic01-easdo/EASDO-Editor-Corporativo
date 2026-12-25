@@ -1,0 +1,115 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "CESIÓN Y AUTORIZACIÓN DE DERECHOS DE USO\nDE LOS TRABAJOS REALIZADOS POR LOS ESTUDIANTES EN EL TRANSCURSO DE LA ACTIVIDAD",
+  "titleMarkup": "CESIÓN Y AUTORIZACIÓN DE DERECHOS DE USO<br><span data-font-weight=\"300\">DE LOS TRABAJOS REALIZADOS POR LOS ESTUDIANTES EN EL TRANSCURSO DE LA ACTIVIDAD</span>",
+  "documentHeading": "ESCUELA DE ARTE Y SUPERIOR DE DISEÑO DE ORIHUELA",
+  "footerText": "AUTORIZACIÓN_SAIC-P2-01-ANEXO 13_V1-02-02-26",
+  "blocks": [
+    {
+      "id": "20w_55vo4t",
+      "type": "header",
+      "data": {
+        "text": "DATOS DEL ESTUDIANTE",
+        "level": 2,
+        "translation": "DADES DE L'ESTUDIANT"
+      }
+    },
+    {
+      "id": "edadlIwoIM",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "APELLIDOS, NOMBRE / COGNOMS, NOM",
+            "content": "",
+            "span": 5
+          },
+          {
+            "header": "D.N.I. / N.I.E.",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "TELÉFONO / TELÈFON",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "DOMICILIO / DOMICILI",
+            "content": "",
+            "span": 4
+          },
+          {
+            "header": "localidad / localitat",
+            "content": "",
+            "span": 3
+          },
+          {
+            "header": "c. postal / c. postal",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "provincia / provincia",
+            "content": "",
+            "span": 2
+          },
+          {
+            "header": "CORREO ELECTRÓNICO / CORREU ELECTRÓNIC",
+            "content": "",
+            "span": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "CJzsUe-ylW",
+      "type": "paragraph",
+      "data": {
+        "text": "Alumno/a de la Escuela de Arte y Superior de Diseño de Orihuela y actuando en calidad de<b> Autor o Autora de la “obra”.</b>"
+      }
+    },
+    {
+      "id": "HOZv03aRA7",
+      "type": "header",
+      "data": {
+        "text": "<b>MANIFIESTA</b>",
+        "level": 2,
+        "translation": "MANIFESTA"
+      }
+    },
+    {
+      "id": "u5uBf44tMD",
+      "type": "list",
+      "data": {
+        "style": "ordered",
+        "items": [
+          "Que cede a la Escuela de Arte y Superior de Diseño de Orihuela, de manera no exclusiva, para todo el mundo y por el plazo de dos años contados desde la fecha de realización de cada trabajo, todos los derechos de explotación y en especial, los derechos de reproducción, distribución, comunicación pública y transformación derivada del uso de medios digitales o tecnológicos utilizados para su publicación, de todos los trabajos realizados en la mencionada Escuela de Arte y Superior de diseño, durante su periodo de formación académica así como el Proyecto fin de carrera. Y todo ello, sin menoscabo de la posible cesión temporal al alumno de la “obra” para su participación en exposiciones o concursos previo acuerdo con la Escuela.",
+          "Que dicha cesión se otorga a la Escuela de Arte y Superior de Diseño de Orihuela con carácter gratuito.",
+          "En ningún caso acarreará esta cesión, lucro a la Escuela de Arte y Superior de Diseño de Orihuela.",
+          "Esta cesión sólo tiene la intención de conseguir el conocimiento en el mayor ámbito posible, de los trabajos realizados por los alumnos con el fin de proyectarlos al mundo profesional y empresarial.",
+          "Que el alumno se responsabiliza frente a la Escuela de Arte y Superior de Diseño de Orihuela de la autoría de la “obra” y de los derechos de propiedad intelectual que cede, eximiendo a la Escuela de Arte y Superior de Diseño de Orihuela de cualquier reclamación de terceros que pudiera generarse de la cesión."
+        ]
+      }
+    },
+    {
+      "id": "tGAeESGCr0",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "INTERESADO / INTERESSAT",
+            "name": "NOMBRE, APELLIDOS / NOM, COGNOMS"
+          },
+          {
+            "label": "REPRESENTANTE / REPRESENTANT",
+            "name": "NOMBRE, APELLIDOS / NOM, COGNOMS"
+          }
+        ],
+        "date": "25 / 12 / 2026"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-25T20:40:11.459Z"
+}
