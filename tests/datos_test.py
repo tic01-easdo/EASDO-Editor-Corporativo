@@ -6,7 +6,9 @@ Uso, con el servidor en marcha (py -3 -m http.server 8000):
     python3 tests/datos_test.py [URL] [CARPETA_DE_CAPTURAS]
 """
 
+import re
 import sys
+import zlib
 
 from playwright.sync_api import sync_playwright
 
@@ -119,6 +121,39 @@ def lines_case(page):
     check_lines(page, "la fila de arriba es más larga", [6, 4])
     drag(page, 0, 1, True)
     check_lines(page, "tras mover", [6, 6])
+
+
+def pdf_lines(pdf):
+    """Líneas horizontales del PDF: (posición vertical, inicio, fin, si es negra)."""
+    lines = []
+    for match in re.finditer(rb"stream\r?\n(.*?)endstream", pdf, re.S):
+        try:
+            text = zlib.decompress(match.group(1)).decode("latin1")
+        except zlib.error:
+            continue
+        color = None
+        for line in text.splitlines():
+            if line.endswith(" rg"):
+                color = line
+            rect = re.match(r"^([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+) re$", line)
+            if rect:
+                x, y, width, height = map(float, rect.groups())
+                if height <= 1.5 and width > 50:
+                    lines.append((y, x, x + width, color.endswith("0 0 0 rg")))
+    return lines
+
+
+def pdf_case(page):
+    """Chrome imprime los fondos en blanco si «Gráficos de fondo» está desactivado (lo habitual)."""
+    load(page, with_spans(1, 1, 1, 3, 1, 2, 2, 5))
+    for background, name in ((False, "sin gráficos de fondo"), (True, "con gráficos de fondo")):
+        lines = pdf_lines(page.pdf(prefer_css_page_size=True, print_background=background))
+        check(f"PDF {name}: todas las líneas son negras", lines and all(line[3] for line in lines), str(lines))
+        left = min((line[1] for line in lines), default=0)
+        column = (max((line[2] for line in lines), default=7) - left) / 7
+        ends = [round((max(line[2] for line in lines if line[0] == y and line[3]) - left) / column, 1)
+                for y in sorted({line[0] for line in lines if line[3]})]
+        check(f"PDF {name}: llegan hasta su columna", ends == [7, 7, 5, 5], str(ends))
 
 
 def add_case(page):
@@ -240,6 +275,7 @@ def main():
 
         lines_case(page)
         add_case(page)
+        pdf_case(page)
         page.emulate_media(media="print")
         check("Los botones no salen al imprimir", page.locator(f"{GRIP}:visible, .datos-add-cell:visible").count() == 0)
 
