@@ -12,6 +12,8 @@ const PAGE_FOOTER_SPACE_MM = 6;
 const DATOS_COLUMNS = 7;
 const SIGNATURE_MAX = 3;
 const SIGNATURE_DEFAULT_LABEL = "FIRMADO / SIGNAT";
+// Texto real (se guarda y se imprime) de las firmas nuevas; las guardadas no cambian.
+const SIGNATURE_DEFAULT_NAME = "NOMBRE, APELLIDOS / NOM, COGNOMS";
 
 class SignatureTool {
     static get toolbox() {
@@ -32,7 +34,7 @@ class SignatureTool {
             };
         });
         if (!this.signatures.length) {
-            this.signatures.push({ label: SIGNATURE_DEFAULT_LABEL, name: "" });
+            this.signatures.push({ label: SIGNATURE_DEFAULT_LABEL, name: SIGNATURE_DEFAULT_NAME });
         }
         this.date = typeof value.date === "string" ? value.date : null;
         this.block = block;
@@ -107,8 +109,11 @@ class SignatureTool {
         if (this.grid.children.length >= SIGNATURE_MAX) {
             return;
         }
-        this.appendSignature({ label: SIGNATURE_DEFAULT_LABEL, name: "" });
-        this.grid.lastElementChild.querySelector(".firma-name").focus();
+        this.appendSignature({ label: SIGNATURE_DEFAULT_LABEL, name: SIGNATURE_DEFAULT_NAME });
+        // Seleccionado, para que al escribir se sustituya.
+        const name = this.grid.lastElementChild.querySelector(".firma-name");
+        name.focus();
+        window.getSelection().selectAllChildren(name);
     }
 
     addDate(value) {
@@ -2193,7 +2198,7 @@ function addBlock(type, level = 2) {
         list: { style: "unordered", items: [""] },
         table: { withHeadings: true, content: [["", ""], ["", ""]] },
         datos: { cells: Array.from({ length: 7 }, () => ({ header: "", content: "", span: 1 })) },
-        signature: { signatures: [{ label: SIGNATURE_DEFAULT_LABEL, name: "" }] }
+        signature: { signatures: [{ label: SIGNATURE_DEFAULT_LABEL, name: SIGNATURE_DEFAULT_NAME }] }
     };
 
     if (!SUPPORTED_BLOCKS.has(type)) {

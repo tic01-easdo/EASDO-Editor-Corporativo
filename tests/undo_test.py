@@ -113,6 +113,34 @@ def replace_document_case(page, name, action, expected):
           page.evaluate("() => !undo.canUndo()") and current == expected)
 
 
+def signature_case(page):
+    """Las firmas nuevas traen un nombre por defecto; las guardadas no cambian."""
+    default = "NOMBRE, APELLIDOS / NOM, COGNOMS"
+
+    def names():
+        return [s["name"] for b in saved_blocks(page) if b["type"] == "signature" for s in b["data"]["signatures"]]
+
+    load(page, [{"type": "paragraph", "data": {"text": "Uno"}}])
+    page.evaluate("() => { editorInstance.blocks.insert('signature'); }")
+    page.wait_for_timeout(300)
+    check("Firma nueva: trae el nombre por defecto", names() == [default], str(names()))
+    page.evaluate("() => addBlock('signature')")
+    page.wait_for_timeout(300)
+    check("Firma nueva con addBlock(): también", names() == [default, default], str(names()))
+
+    load(page, [{"type": "paragraph", "data": {"text": "Uno"}},
+                {"type": "signature", "data": {"signatures": [{"label": "A", "name": ""}, {"label": "B", "name": "ANA"}]}}])
+    check("Firmas guardadas: no cambian, ni las vacías", names() == ["", "ANA"], str(names()))
+    page.locator(".firma-name").first.hover()
+    page.click(".ce-toolbar__settings-btn")
+    page.locator(".ce-popover--opened .ce-popover-item", has_text="Añadir firma").click()
+    page.wait_for_timeout(400)
+    check("Añadir firma: el nombre solo va a la nueva", names() == ["", "ANA", default], str(names()))
+    page.keyboard.type("LUIS")
+    page.wait_for_timeout(300)
+    check("Añadir firma: al escribir se sustituye", names() == ["", "ANA", "LUIS"], str(names()))
+
+
 def main():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True)
@@ -144,6 +172,7 @@ def main():
 
         print()
         typing_case(page)
+        signature_case(page)
         sample = json.loads(SAMPLE_DOCUMENT.read_text(encoding="utf-8"))
         replace_document_case(page, "Cargar archivo",
                               lambda: page.set_input_files("#loadFileInput", str(SAMPLE_DOCUMENT)),
