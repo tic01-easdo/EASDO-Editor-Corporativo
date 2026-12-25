@@ -1,0 +1,9 @@
+Revisar comportamiento filas en las listas con header
+
+Revisar los estilos respecto de los docs actuales
+
+Normalizar las opciones y aspecto del editor TEXT con rich text de mr garrison
+
+Small text debería ser más peque?
+
+En el bloque datos, una fila debería poder ocupar 7 espacios?
