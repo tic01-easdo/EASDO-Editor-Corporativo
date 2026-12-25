@@ -5,7 +5,6 @@
   "titleMarkup": "PROPUESTA / LISTADO<br><span data-font-weight=\"300\">DE TUTORES Y PROFESORES DE APOYO ESPECIALISTAS</span><br>",
   "documentHeading": "ENSEÑANZAS ARTÍSTICAS SUPERIORES",
   "footerText": "SAIC-P7-01-ANEXO 3_V1-20-03-25_PROPUESTA_LISTADO DE TUTORES Y  PAES_TFG POR ESPECIALIDAD",
-  "updatedAt": "2026-12-23T09:49:44.610Z",
   "blocks": [
     {
       "id": "VDVT5tEvJg",
@@ -61,10 +60,10 @@
           "Proyectos e investigación",
           "Nombre y apellidos",
           "na.apellidoapellido@iseacv.gva.es",
-          "Expresión y representación a.",
+          "Expresión y representación",
           "Nombre y apellidos",
           "na.apellidoapellido@iseacv.gva.es",
-          "Expresión y representación a.",
+          "Expresión y representación",
           "Nombre y apellidos",
           "na.apellidoapellido@iseacv.gva.es"
         ],
@@ -76,5 +75,6 @@
         "columns": 3
       }
     }
-  ]
+  ],
+  "updatedAt": "2026-12-25T19:10:12.031Z"
 }

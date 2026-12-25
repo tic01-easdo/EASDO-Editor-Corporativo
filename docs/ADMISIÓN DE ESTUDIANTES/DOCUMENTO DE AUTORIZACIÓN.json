@@ -1,0 +1,147 @@
+{
+  "app": "Oficina",
+  "version": 1,
+  "title": "DOCUMENTO DE AUTORIZACIÓN",
+  "titleMarkup": "DOCUMENTO DE AUTORIZACIÓN",
+  "documentHeading": "ESCUELA DE ARTE Y SUPERIOR DE DISEÑO DE ORIHUELA",
+  "footerText": "AUTORIZACIÓN_SAIC-P2-01-ANEXO 13_V1-02-02-26",
+  "blocks": [
+    {
+      "id": "20w_55vo4t",
+      "type": "header",
+      "data": {
+        "text": "PERSONA QUE AUTORIZA",
+        "level": 2,
+        "translation": "PERSONA QUE AURORITZA"
+      }
+    },
+    {
+      "id": "edadlIwoIM",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "APELLIDOS, NOMBRE / COGNOMS, NOM",
+            "content": "",
+            "span": 5
+          },
+          {
+            "header": "EXPEDIENTE / EXPEDIENT",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "D.N.I. / N.I.E.",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "CORREO ELECTRÓNICO / CORREU ELECTRÓNIC",
+            "content": "",
+            "span": 4
+          },
+          {
+            "header": "TELÉFONO / TELÈFON",
+            "content": "",
+            "span": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "-aQBCm_aiH",
+      "type": "header",
+      "data": {
+        "text": "PERSONA AUTORIZADA",
+        "level": 2,
+        "translation": "PERSONA AUTORITZADA"
+      }
+    },
+    {
+      "id": "ADoVhwo1U_",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "APELLIDOS, NOMBRE / COGNOMS, NOM",
+            "content": "",
+            "span": 5
+          },
+          {
+            "header": "EXPEDIENTE / EXPEDIENT",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "D.N.I. / N.I.E.",
+            "content": "",
+            "span": 1
+          },
+          {
+            "header": "CORREO ELECTRÓNICO / CORREU ELECTRÓNIC",
+            "content": "",
+            "span": 4
+          },
+          {
+            "header": "TELÉFONO / TELÈFON",
+            "content": "",
+            "span": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "4DZmeOpnTo",
+      "type": "paragraph",
+      "data": {
+        "text": "Ambas personas deben ser mayores de edad y deberán&nbsp; adjuntar copia del D.N.I.",
+        "size": "small"
+      }
+    },
+    {
+      "id": "HOZv03aRA7",
+      "type": "header",
+      "data": {
+        "text": "<b>SOLICITUD O GESTIÓN QUE AUTORIZA</b>",
+        "level": 2,
+        "translation": "SOL·LICITUD O GESTIÓ QUE AUTORITZA"
+      }
+    },
+    {
+      "id": "A4xK8ypnW7",
+      "type": "datos",
+      "data": {
+        "cells": [
+          {
+            "header": "SOLICITUD O GESTIÓN / SOL·LICITUD O GESTIÓ",
+            "content": "SELECCIONA UNA",
+            "span": 7
+          },
+          {
+            "header": "OTROS  / ALTRES",
+            "content": "EN CASO DE NO ESTAR CONTEMPLADO ARRIBA",
+            "span": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "tGAeESGCr0",
+      "type": "signature",
+      "data": {
+        "signatures": [
+          {
+            "label": "INTERESADO / INTERESSAT",
+            "name": "NOMBRE, APELLIDOS / NOM, COGNOMS"
+          },
+          {
+            "label": "REPRESENTANTE / REPRESENTANT",
+            "name": "NOMBRE, APELLIDOS / NOM, COGNOMS"
+          }
+        ],
+        "date": "25 / 12 / 2026"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-25T19:37:54.403Z"
+}
