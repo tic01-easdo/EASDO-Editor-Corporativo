@@ -27,10 +27,13 @@
     --font-ui: "Geist Mono", monospace;
 
     /*--MENÚS EMERGENTES. --popover-item-height es la distancia entre una opción y la siguiente--*/
-    --popover-item-height: 22px;
-    --popover-text-size: 8px;
+    --popover-item-height: 26px;
+    --popover-text-size: 11px;
     --popover-icon-size: 16px;
     --popover-icon-stroke: 1px;
+    /* Opción o botón activo de los menús y de la barra de formato. */
+    --popover-active: #4f5dff;
+    --popover-active-background: rgb(79 93 255 / 10%);
 
     font-family: "Roboto Condensed", Arial, sans-serif;
     font-synthesis: none;
@@ -671,9 +674,13 @@ input:focus-visible {
     cursor: pointer;
 }
 
-.document-title-weight-popover .ce-popover__item:hover,
-.document-title-weight-popover .ce-popover__item[aria-pressed="true"] {
+.document-title-weight-popover .ce-popover__item:hover {
     background: #edf3f9;
+}
+
+.document-title-weight-popover .ce-popover__item[aria-pressed="true"] {
+    background: var(--popover-active-background);
+    color: var(--popover-active);
 }
 
 .document-title {
@@ -850,6 +857,53 @@ input:focus-visible {
         stroke-width: var(--popover-icon-stroke);
         vector-effect: non-scaling-stroke;
     }
+}
+
+/* Color de lo activo: sustituye al azul de Editor.js (`body` para ganar a los estilos que inyecta). */
+body .ce-popover {
+    --color-text-icon-active: var(--popover-active);
+    --color-background-icon-active: var(--popover-active-background);
+}
+
+/* Barra de formato del texto seleccionado: enlace, negrita y cursiva con los iconos de MR GARRISON
+   en lugar de los de Editor.js. Revisar estos selectores al actualizar Editor.js. */
+.ce-popover--inline .ce-inline-tool--link svg,
+.ce-popover--inline .ce-inline-tool--italic svg,
+.ce-popover--inline [data-item-name="bold"] svg {
+    display: none;
+}
+
+.ce-popover--inline [data-item-name="bold"] .ce-popover-item__icon {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+}
+
+.ce-popover--inline .ce-inline-tool--link::before {
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'/%3E%3Cpath d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ce-popover--inline .ce-inline-tool--italic::before,
+.ce-popover--inline [data-item-name="bold"] .ce-popover-item__icon::before {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.ce-popover--inline [data-item-name="bold"] .ce-popover-item__icon::before {
+    content: "B";
+    font-family: var(--font-ui);
+    font-weight: 700;
+}
+
+.ce-popover--inline .ce-inline-tool--italic::before {
+    content: "i";
+    font-family: serif;
+    font-style: italic;
 }
 
 /* Sin el recuadro que la librería pone a los iconos, como en los menús de Editor.js. */
@@ -1495,8 +1549,8 @@ body.is-block-dragging * {
 }
 
 .datos-cell-width.is-selected {
-    background: rgb(56 138 229 / 10%);
-    color: #388ae5;
+    background: var(--popover-active-background);
+    color: var(--popover-active);
 }
 
 .datos-cell-delete {
